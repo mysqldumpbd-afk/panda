@@ -1,0 +1,46 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid && newData.child('members').child(auth.uid).val() === true) || (data.child('owner').val() === auth.uid && !newData.exists()))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['owner', 'members', 'game'])",
+        "owner": { ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('game').exists()",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "game": {
+          ".write": "auth != null && data.exists() && newData.exists() && root.child('rooms').child($code).child('members').child(auth.uid).val() === true",
+          ".validate": "newData.hasChildren(['v', 's', 'at'])",
+          "v": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val() + 1)" },
+          "s": { ".validate": "newData.isString() && newData.val().length < 80000" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "games": {
+          "$gid": { ".validate": "newData.isString() && newData.val().length < 20000" }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
