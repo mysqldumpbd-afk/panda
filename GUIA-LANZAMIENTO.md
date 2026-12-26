@@ -19,7 +19,7 @@ El proyecto va **separado de Score7**: otro repositorio, otro Firebase y otras c
 1. En https://console.firebase.google.com crea un proyecto, por ejemplo `panda-royale`. Google Analytics no hace falta.
 2. **Realtime Database → Crear base de datos**. Ubicación: Estados Unidos. Inicia en **modo bloqueado**.
 3. Pestaña **Reglas**: borra lo que haya, pega todo `database.rules.json` y **Publicar**.
-4. **Authentication → Comenzar → Método de acceso**: activa **Anónimo**. Activa también **Google** si quieres historial entre celulares.
+4. **Authentication → Comenzar → Método de acceso**: activa **Anónimo**, **Google** y **Correo electrónico/contraseña**. Los dos últimos son para las cuentas.
 
 No uses el modo de prueba de la base de datos: deja todo abierto. Fue el origen de los hallazgos críticos de Score7.
 
@@ -70,6 +70,7 @@ Haz este paso **antes de compartir la app**: al cambiar de dominio, cada celular
 
 - Sube los archivos que cambiaron. Los celulares toman el código nuevo la próxima vez que abran con internet.
 - Si cambias una **imagen, una fuente o algo de `js/vendor`** con el mismo nombre, sube el número de `CAJA` en `sw.js` (`panda-1` → `panda-2`). Si no, seguirán viendo lo anterior.
+- Si cambió `database.rules.json`, vuelve a pegarlo en Firebase → Realtime Database → Reglas y publica.
 - No publiques cambios de `js/reglas.js` a media partida: todos los celulares deben usar la misma versión.
 
 ## Si algo falla

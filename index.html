@@ -17,6 +17,12 @@
 <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
+<div id="splash" role="img" aria-label="Panda Royale Companion"><picture><source media="(orientation:landscape)" srcset="img/banner.webp"><img class="arte-splash" src="img/portada.webp" alt=""></picture><img class="logo-splash" src="img/logo.webp" alt=""></div>
+<script>
+// La portada sale una vez por visita; nunca en la tablet ni al recargar a media partida
+window.inicioSplash=performance.now();
+try{if(sessionStorage.splash||/[?&]tablero=/.test(location.search)||JSON.parse(localStorage['panda-companion-v1']||'{}').tablero)document.getElementById('splash').remove();sessionStorage.splash=1}catch(e){}
+</script>
 <div id="app"></div>
 <dialog id="pop" aria-labelledby="popT"></dialog>
 <dialog id="menu" aria-labelledby="menuT"></dialog>
@@ -28,6 +34,7 @@
 <script src="js/config.js"></script>
 <script src="js/reglas.js"></script>
 <script src="js/red.js"></script>
+<script src="js/gente.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/app.js"></script>
 </body>

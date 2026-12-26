@@ -32,6 +32,77 @@
         "$other": { ".validate": false }
       }
     },
+    "publico": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length < 300"
+      }
+    },
+    "conectado": {
+      "$uid": {
+        ".read": "auth != null",
+        "$c": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.val() === true" }
+      }
+    },
+    "codigos": {
+      "$c": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "$c.matches(/^[A-HJ-NP-Z2-9]{6}$/)"
+      }
+    },
+    "solicitudes": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$de": {
+          ".write": "auth != null && ((auth.uid === $de && $de !== $uid) || (auth.uid === $uid && !newData.exists()))",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "amigos": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$otro": {
+          ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || root.child('solicitudes').child($uid).child($otro).exists())) || (auth.uid === $otro && (!newData.exists() || root.child('solicitudes').child($otro).child($uid).exists())))",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "invitaciones": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$de": {
+          ".write": "auth != null && ((auth.uid === $de && (!newData.exists() || root.child('amigos').child($uid).child($de).val() === true)) || (auth.uid === $uid && !newData.exists()))",
+          ".validate": "newData.isString() && newData.val().length < 120"
+        }
+      }
+    },
+    "grupos": {
+      "$g": {
+        ".read": "auth != null && data.child('members').child(auth.uid).val() === true",
+        ".write": "auth != null && ((!data.exists() && newData.child('owner').val() === auth.uid && newData.child('members').child(auth.uid).val() === true) || (data.child('owner').val() === auth.uid && !newData.exists()))",
+        ".validate": "$g.matches(/^[A-HJ-NP-Z2-9]{8}$/) && newData.hasChildren(['name', 'owner', 'members'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "owner": {
+          ".write": "auth != null && data.val() === auth.uid && newData.exists()",
+          ".validate": "newData.isString() && newData.parent().child('members').child(newData.val()).val() === true"
+        },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && root.child('grupos').child($g).child('name').exists()) || (root.child('grupos').child($g).child('owner').val() === auth.uid && !newData.exists()))",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "sala": {
+          ".write": "auth != null && root.child('grupos').child($g).child('members').child(auth.uid).val() === true",
+          ".validate": "newData.isString() && newData.val().length < 160"
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -39,6 +110,9 @@
         "games": {
           "$gid": { ".validate": "newData.isString() && newData.val().length < 20000" }
         },
+        "code": { ".validate": "newData.isString() && newData.val().length === 6" },
+        "groups": { "$g": { ".validate": "newData.val() === true" } },
+        "profile": { ".validate": "newData.isString() && newData.val().length < 500" },
         "$other": { ".validate": false }
       }
     }

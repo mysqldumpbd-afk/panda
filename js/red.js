@@ -57,12 +57,12 @@ function escuchar(codigo){
 const error=c=>Object.assign(new Error(c),{code:c});
 const limite=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(error('lento')),ms))]);
 
-async function crear(nombre,av){
+async function crear(nombre,av,col){
   soloVer=false;
   await limite(sesion(),12000);await limpiar();
   for(let i=0;i<4;i++){
     const c=Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>LETRAS[n%LETRAS.length]).join('');
-    let g=R.nueva(String(Date.now()),uid(),false);g=R.aplicar(g,{a:'entrar',name:nombre,av},uid());
+    let g=R.nueva(String(Date.now()),uid(),false);g=R.aplicar(g,{a:'entrar',name:nombre,av,col},uid());
     try{await limite(db.ref('rooms/'+c).set({owner:uid(),createdAt:HORA(),members:{[uid()]:true},game:{v:1,s:JSON.stringify(g),at:HORA()}}),12000)}
     catch(e){if(/permission/i.test(e.message)&&i<3)continue;throw e} // código ocupado: prueba otro
     try{localStorage.setItem('panda-sala-propia',c)}catch(e){}
@@ -102,21 +102,31 @@ async function salir(){
 
 // ---------- Google (opcional: conserva el historial al cambiar de celular) ----------
 const google=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return p};
+// La ventana se abre en el mismo toque, sin esperas antes: si no, Safari la bloquea
 async function conGoogle(){
-  await sesion();
-  try{user=(await limite(user.linkWithPopup(google()),60000)).user}
+  const invitado=user&&user.isAnonymous;
+  try{user=(await limite(invitado?user.linkWithPopup(google()):auth.signInWithPopup(google()),90000)).user}
   catch(e){
-    if(e.code==='auth/credential-already-in-use'&&e.credential){user=(await auth.signInWithCredential(e.credential)).user}
-    else if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','lento'].includes(e.code))return user.linkWithRedirect(google());
+    if(e.code==='auth/credential-already-in-use'&&e.credential)user=(await auth.signInWithCredential(e.credential)).user;
+    else if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','lento'].includes(e.code))return invitado?user.linkWithRedirect(google()):auth.signInWithRedirect(google());
     else throw e}
   Red.alUsuario(user);
 }
+async function conCorreo(correo,clave){user=(await auth.signInWithEmailAndPassword(correo,clave)).user;Red.alUsuario(user)}
+// Si ya jugaba como invitado, la cuenta nueva conserva su historial
+async function crearCuenta(nombre,correo,clave){
+  const r=user&&user.isAnonymous?await user.linkWithCredential(firebase.auth.EmailAuthProvider.credential(correo,clave)):await auth.createUserWithEmailAndPassword(correo,clave);
+  user=r.user;await user.updateProfile({displayName:nombre}).catch(()=>{});Red.alUsuario(user);
+}
+const recuperar=correo=>auth.sendPasswordResetEmail(correo);
+const guardarPerfil=p=>user&&!user.isAnonymous?db.ref('users/'+uid()+'/profile').set(JSON.stringify(p)).catch(e=>console.warn('[Perfil]',e.message)):null;
+async function perfil(){if(!user)return null;const t=(await db.ref('users/'+uid()+'/profile').once('value')).val();return t?JSON.parse(t):null}
 async function cerrarSesion(){await auth.signOut()}
 // ---------- Historial en la nube: cada quien guarda y lee solo lo suyo ----------
 const guardarPartida=x=>user?db.ref('users/'+uid()+'/games/'+x.id).set(JSON.stringify(x)).catch(e=>console.warn('[Historial]',e.message)):null;
 async function historial(){if(!user)return [];const s=await db.ref('users/'+uid()+'/games').limitToLast(60).once('value');return Object.values(s.val()||{}).map(t=>JSON.parse(t))}
 const borrarHistorial=()=>user?db.ref('users/'+uid()+'/games').remove():null;
 
-Object.assign(Red,{iniciar,sesion,crear,unirse,mandar,salir,conGoogle,cerrarSesion,guardarPartida,historial,borrarHistorial,uid,LETRAS});
+Object.assign(Red,{iniciar,sesion,crear,unirse,mandar,salir,conGoogle,conCorreo,crearCuenta,recuperar,guardarPerfil,perfil,cerrarSesion,guardarPartida,historial,borrarHistorial,uid,LETRAS});
 window.Red=Red;
 })();

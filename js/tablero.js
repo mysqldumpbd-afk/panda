@@ -2,11 +2,13 @@
 // Recibe las ayudas de app.js y devuelve el HTML del tablero.
 window.Tablero=function(H){
 'use strict';
-const R=window.Reglas,{G,C,esc,num,plus,nm,die,dt,cara,btn,heat,lista,ausente,espera,PANDA,pts,ic}=H,{ORDEN,BOLSA,RONDAS}=R;
+const R=window.Reglas,{FONDOS,avDe,G,C,esc,num,plus,nm,die,dt,cara,btn,heat,lista,ausente,espera,PANDA,pts,ic}=H,{ORDEN,BOLSA,RONDAS}=R;
 // Un color por jugador, fijo toda la partida (no cambia al subir o bajar de lugar). Validados para daltonismo sobre fondo oscuro.
 // Del 9 en adelante no se inventan colores: crema y gris punteado. Además, cada línea termina con la cara y el nombre.
-const COL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263','#f3e3c3','#a9b0a0'];
-const RAYA=j=>j===9?'stroke-dasharray="5 6"':'';
+// Es el color que eligió para su avatar; si dos eligieron el mismo, el segundo toma uno libre.
+let COL=[],GRIS=-1;
+function colores(){const us=[];G().pl.forEach((p,j)=>{const c=Number.isInteger(p.col)?p.col:j%10;us[j]=us.includes(c)?null:c});us.forEach((c,j)=>{if(c==null)us[j]=FONDOS.findIndex((_,i)=>!us.includes(i))});COL=us.map(c=>FONDOS[c]);GRIS=us.indexOf(9)}
+const RAYA=j=>j===GRIS?'stroke-dasharray="5 6"':'';
 const orden=T=>[...G().seat].sort((a,b)=>T[b]-T[a]);
 
 function grafica(marca){
@@ -24,7 +26,7 @@ function grafica(marca){
   const r=Math.min(12,alto/2-1);
   const ord=[...g.pl.keys()].sort((a,b)=>S[a][n]-S[b][n]);
   h+=ord.map(j=>`<polyline points="${S[j].map((v,i)=>X(i)+','+Y(v)).join(' ')}" stroke="${COL[j]}" ${RAYA(j)}/>${S[j].map((v,i)=>i&&(i===n||i===marca)?`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${COL[j]}" class="punto"/>`:'').join('')}`).join('');
-  h+=E.map(({j,y})=>`<path d="M${X(n)+7} ${Y(S[j][n])}L${x1+16} ${y}" class="guia"/><clipPath id="c${j}"><circle cx="${x1+30}" cy="${y}" r="${r}"/></clipPath><circle cx="${x1+30}" cy="${y}" r="${r+2}" fill="${COL[j]}"/><image href="img/caras/${g.pl[j].av}.webp" x="${x1+30-r}" y="${y-r}" width="${2*r}" height="${2*r}" clip-path="url(#c${j})"/><text x="${x1+30+r+6}" y="${y+4.500}" class="nom">${esc(g.pl[j].name)}</text>`).join('');
+  h+=E.map(({j,y})=>`<path d="M${X(n)+7} ${Y(S[j][n])}L${x1+16} ${y}" class="guia"/><circle cx="${x1+30}" cy="${y}" r="${r+2}" fill="${COL[j]}"/><image href="img/avatares/${avDe(g.pl[j])}.webp" x="${x1+30-r*.9}" y="${y-r*.9}" width="${1.8*r}" height="${1.8*r}"/><text x="${x1+30+r+6}" y="${y+4.500}" class="nom">${esc(g.pl[j].name)}</text>`).join('');
   h+=Array.from({length:n},(_,i)=>`<rect class="toque" data-a="marca:${i+1}" x="${X(i+1)-(x1-x0)/n/2}" y="0" width="${(x1-x0)/n}" height="${A}"/>`).join('');
   const det=marca?`<div class="detalle" style="${marca>n/2?'left:7%':'right:22%'}"><b>Ronda ${marca}</b>${[...g.pl.keys()].sort((a,b)=>S[b][marca]-S[a][marca]).map(j=>`<span><i style="background:${COL[j]}"></i>${esc(g.pl[j].name)}<em>${num(S[j][marca])}</em></span>`).join('')}</div>`:'';
   return `<div class="graf"><svg viewBox="0 0 ${W} ${A}" role="img" aria-label="Puntos acumulados por ronda. Los mismos datos están en la tabla.">${h}</svg>${det}</div>`;
@@ -33,7 +35,7 @@ function clasificacion(){
   const g=G(),T=g.pl.map((_,j)=>R.total(g,j)),h=g.hist[g.hist.length-1],mx=Math.max(1,...T),
     ant=h?T.map((t,j)=>t-h.tot[j]):null,lugar=(V,j)=>V.filter(t=>t>V[j]).length+1;
   return `<ol class="tb-rank" style="--n:${g.pl.length}">${orden(T).map(j=>{const l=lugar(T,j),d=h&&g.hist.length>1?lugar(ant,j)-l:0;
-    return `<li data-k="${j}" class="${l===1&&h?'lider':''}"><em>${l}</em>${cara(g.pl[j],(!['lobby','end'].includes(g.phase)&&!espera(j)&&['y','rest','res'].includes(g.phase)?'ok ':'')+(ausente(j)?'off':''),g.panda===j&&g.phase!=='end'?PANDA:'')}
+    return `<li data-k="${j}" class="${l===1&&h?'lider':''}"><em>${l}</em>${cara(g.pl[j],(!['lobby','end'].includes(g.phase)&&!espera(j)&&['y','res'].includes(g.phase)?'ok ':'')+(ausente(j)?'off':''),g.panda===j&&g.phase!=='end'?PANDA:'')}
     <div class="quien"><strong>${esc(g.pl[j].name)}</strong><div class="barra"><i style="width:${Math.max(0,T[j])/mx*100}%;background:${COL[j]}"></i></div></div>
     <div class="ult">${h?`${plus(h.tot[j])}<small>${d>0?`▲ sube ${d}`:d<0?`▼ baja ${-d}`:'&nbsp;'}</small>`:''}</div><b>${num(T[j])}</b></li>`}).join('')}</ol>`;
 }
@@ -48,7 +50,7 @@ function tabla(modo){
 function movimientos(){
   const g=G(),caras=a=>a.map(j=>`<span class="mv">${cara(g.pl[j],ausente(j)?'off':'turno')}<span>${esc(g.pl[j].name)}</span></span>`).join('');
   const F=g.seat.filter(espera),h=g.hist[g.hist.length-1];
-  if(g.phase==='y'||g.phase==='rest')return `<h2>${g.phase==='y'?(g.redo&&g.fix==null?'Repiten amarillos':g.round===RONDAS?'Última tirada':'Capturan amarillos'):`${esc(g.pl[g.panda].name)} tiene el panda`}<small>${F.length===g.pl.length?'Tiren sus dados':F.length===1?'Falta 1 persona':`Faltan ${F.length} personas`}</small></h2><div class="fila">${caras(F)}</div>`;
+  if(g.phase==='y')return `<h2>${g.tie?'Desempate: solo amarillos':g.round===RONDAS?'Última tirada':'Tiren y capturen'}<small>${F.length===g.pl.length?'Tiren sus dados':F.length===1?'Falta 1 persona':`Faltan ${F.length} personas`}</small></h2><div class="fila">${caras(F)}</div>`;
   if(g.phase==='res')return `<h2>Dado rosa para<small>los puntajes más bajos</small></h2><div class="fila">${h.pink.map(j=>`<span class="mv">${die(dt(['k',12]),12)}<span>${esc(g.pl[j].name)}</span></span>`).join('')}</div><p class="luego"><img src="img/bolsa.webp" alt="">Aún no tiren: falta sacar de la bolsa</p>`;
   if(g.phase==='trade'){const j=g.trade.order[g.trade.i];return `<h2>Intercambios<small>${esc(g.pl[j].name)} está decidiendo</small></h2><div class="fila">${caras([j])}${g.trade.log.slice(-3).reverse().map(l=>`<span class="cambio">${esc(g.pl[l.a].name)} tomó ${die(dt(l.d),l.d[1])} de ${esc(g.pl[l.b].name)}</span>`).join('')}</div>`}
   if(g.phase==='draft'){const k=g.picks[g.round];return `<img class="saco" src="img/bolsa.webp" alt=""><h2>Saquen ${g.pl.length+1} dados<small>Todavía no tiren. Toman en este orden</small></h2><div class="fila">${g.draft.order.map((j,i)=>`<span class="mv">${k[j]!=null?die(dt(BOLSA[k[j]]),BOLSA[k[j]][1]):cara(g.pl[j])}<span>${i+1}. ${esc(g.pl[j].name)}</span></span>`).join('')}</div>`}
@@ -62,11 +64,11 @@ function paneles(modo,marca){
   const gr=x=>`<section class="tb-caja">${x}${grafica(marca)}</section>`,tb=`<section class="tb-caja">${cab(m==='color'?'Puntos por color':'Puntos por ronda')}${tabla(m)}</section>`;
   return uno?(m==='graf'?gr(cab('Puntos acumulados')):tb):gr('<h2>Puntos acumulados</h2>')+tb;
 }
-const TIT={y:'Tiren sus dados',rest:'Demás colores',res:'Resultados',trade:'Intercambios',draft:'Dado nuevo',end:'Final',lobby:'Entren a la mesa'};
+const TIT={y:'Tiren sus dados',res:'Resultados',trade:'Intercambios',draft:'Dado nuevo',end:'Final',lobby:'Entren a la mesa'};
 function pagina({sala,qr,oval,pasos,modo,marca,vuelve}){
-  const g=G(),lob=g.phase==='lobby';
+  const g=G(),lob=g.phase==='lobby';colores();
   const chips=`<div class="row">${document.fullscreenEnabled?btn('completa','Pantalla completa','chip'):''}${btn('girar','Girar','chip')}${btn(vuelve?'back':'hoja:dejar',vuelve?'Volver':'Salir','chip')}</div>`;
-  const cab=`<header class="tb-cab"><img src="img/logo.webp" alt="Panda Royale Companion"><div><p>${lob?`${g.pl.length} en la mesa`:g.phase==='end'?`Después de ${RONDAS} rondas`:`Ronda ${g.round} de ${RONDAS}`}${sala&&!lob?` · Sala ${esc(sala)}`:''}</p><h1>${TIT[g.phase]}</h1></div>${lob||g.phase==='end'?'<span></span>':pasos}${chips}</header>`;
+  const cab=`<header class="tb-cab"><img src="img/logo.webp" alt="Panda Royale Companion"><div><p>${lob?`${g.pl.length} en la mesa`:g.phase==='end'?`Después de ${RONDAS} rondas`:`Ronda ${g.round} de ${RONDAS}`}${sala&&!lob?` · Sala ${esc(sala)}`:''}</p><h1>${g.tie&&g.phase==='y'?'Desempate':TIT[g.phase]}</h1></div>${lob||g.phase==='end'?'<span></span>':pasos}${chips}</header>`;
   if(lob)return `<div class="tablero lob">${cab}<main><section class="tb-qr">${sala?`${qr}<p>Escanea para entrar</p><p class="codigazo">${esc(sala)}</p>`:'<p>Falta empezar la partida.</p>'}</section><section>${oval}</section></main></div>`;
   return `<div class="tablero">${cab}<section class="tb-mov${g.pl.length>7?' llena':''}">${movimientos()}</section><main>${clasificacion()}<div class="tb-der${g.pl.length>6?' uno':''}">${g.hist.length?paneles(modo,marca):`<section class="tb-caja tb-vacio"><img src="img/pandas/y.webp" alt=""><p>La gráfica y la tabla aparecen al cerrar la primera ronda.</p></section>`}</div></main></div>`;
 }

@@ -6,7 +6,7 @@
 'use strict';
 const RONDAS=10, MAXJ=10, MINJ=2;
 const ORDEN=['y','p','b','r','g','c','k'];
-// Dados que van a la bolsa: color, caras, brillitos, cuántos hay
+// Dados que van a la bolsa: color, caras, brillo, cuántos hay
 const BOLSA=[['y',8,0,7],['p',8,0,7],['p',12,0,7],['b',6,0,10],['b',8,0,9],['b',12,0,9],['b',6,1,7],['r',6,0,10],['r',8,0,9],['g',20,0,10],['c',6,0,7]];
 const rosas=n=>n<=3?1:n<=6?2:n<=9?3:4;
 const copia=o=>JSON.parse(JSON.stringify(o));
@@ -41,38 +41,35 @@ const conTransp=g=>g.seat.filter(j=>g.pl[j].dice.some(d=>d.c==='c'));
 const libres=(g,j)=>g.pl[j].dice.filter(d=>d.c==='c'&&!g.trade.used.includes(d.id));
 const mismo=(d,t)=>d.c===t[0]&&d.s===t[1]&&!!d.g===!!t[2];
 const quedan=(g,t)=>t[3]-g.pl.reduce((a,p)=>a+p.dice.filter(d=>mismo(d,t)).length,0)-(g.phase==='draft'?Object.values(g.picks[g.round]||{}).filter(i=>BOLSA[i]===t).length:0);
-// Dados que toca capturar en la fase: primero amarillos y luego los demás; en la última ronda, todos juntos
-const porCapturar=(g,j)=>dados(g.pl[j]).filter(d=>g.phase==='y'?(d.c==='y'||g.round===RONDAS):g.phase==='rest'&&d.c!=='y');
+// Dados que toca capturar: todos de una vez; en un desempate, solo los amarillos
+const porCapturar=(g,j)=>g.phase==='y'?dados(g.pl[j]).filter(d=>!g.tie||d.c==='y'):[];
 // Identifica el momento exacto de la partida, para descartar acciones atrasadas
 const momento=g=>[g.id,g.round,g.phase,g.redo].join('/');
 const aviso=(g,k,x)=>{g.evn++;g.ev=[...g.ev,{n:g.evn,k,r:g.round,...x}].slice(-4)};
 
 function nueva(id,host,local){
-  return {id,host,local:local?1:0,phase:'lobby',round:0,redo:0,pl:[],seat:[],panda:null,ready:[],picks:{},hist:[],trade:null,draft:null,ev:[],evn:0,nid:1,fix:null};
+  return {id,host,local:local?1:0,phase:'lobby',round:0,redo:0,pl:[],seat:[],panda:null,ready:[],picks:{},hist:[],trade:null,draft:null,ev:[],evn:0,nid:1,fix:null,ayuda:0};
 }
-// Quien cambió todos sus amarillos no tiene nada que capturar en esa fase: no se le espera
+// Quien cambió todos sus amarillos no tiene nada que repetir en un desempate: no se le espera
 const sinNada=g=>g.seat.filter(j=>!porCapturar(g,j).length);
 function siTodos(g){if(g.ready.length===g.pl.length){if(g.phase==='y'&&g.round<RONDAS)resolverAmarillos(g);else cerrar(g)}}
 function abrirRonda(g){
-  g.phase='y';g.ready=[];g.redo=0;g.panda=null;g.trade=null;g.draft=null;g.fix=null;
+  g.phase='y';g.ready=[];g.redo=0;g.tie=0;g.panda=null;g.trade=null;g.draft=null;g.fix=null;
   g.pl.forEach(p=>dados(p).forEach(d=>{d.v=null}));g.ready=sinNada(g);
 }
 function resolverAmarillos(g){
   const y=g.pl.map(p=>puntosColor(p,'y')), top=Math.max(...y), w=g.seat.filter(j=>y[j]===top);
-  if(w.length>1){ // empate arriba: todos repiten solo sus amarillos
-    aviso(g,'tie',{y});g.redo++;g.ready=[];g.fix=null;
+  if(w.length>1){ // empate arriba: todos repiten solo sus amarillos; lo demás ya quedó
+    aviso(g,'tie',{y});g.redo++;g.tie=1;g.ready=[];g.fix=null;
     g.pl.forEach(p=>p.dice.forEach(d=>{if(d.c==='y')d.v=null}));g.ready=sinNada(g);return;
   }
-  g.panda=w[0];g.phase='rest';aviso(g,'panda',{y,w:w[0]});
-  // Quien no tiene más dados, o ya los tenía capturados en una corrección, no espera
-  g.ready=g.seat.filter(j=>!porCapturar(g,j).length||(g.fix!=null&&g.fix!==j));
-  if(g.ready.length===g.pl.length)cerrar(g);
+  g.panda=w[0];cerrar(g,{y,w:w[0]});
 }
-function cerrar(g){
+function cerrar(g,extra){
   const tot=g.pl.map(puntos), fin=g.round===RONDAS;
   g.hist.push({tot,panda:g.panda,pink:fin?[]:ordenRosas(g,tot,g.panda).slice(0,rosas(g.pl.length)),
     by:g.pl.map(p=>{const o={};for(const c of ORDEN)if(dados(p).some(d=>d.c===c))o[c]=puntosColor(p,c);return o})});
-  g.phase=fin?'end':'res';g.ready=[];g.fix=null;aviso(g,fin?'end':'res');
+  g.phase=fin?'end':'res';g.ready=[];g.fix=null;aviso(g,fin?'end':'res',{...(extra||{}),...(g.corr?{corr:1}:{})});g.corr=0;
 }
 function trasResultados(g){
   const h=g.hist[g.hist.length-1];
@@ -91,22 +88,24 @@ function aEscoger(g,hubo){
   g.draft={y:g.y,order:ordenDado(g,g.y,g.panda)};g.picks[g.round]={};g.phase='draft';g.ready=[];
   aviso(g,'draft',{log:hubo?g.trade.log:null});
 }
-const jug=(g,nombre,av,uid,bot)=>({name:String(nombre||'').trim().slice(0,12)||'Jugador '+(g.pl.length+1),av:av||'y',uid:uid||null,bot:bot?1:0,dice:[],pink:null});
+const color=(c,otro)=>Number.isInteger(c)&&c>=0&&c<10?c:otro;
+const jug=(g,nombre,av,uid,bot,col)=>({name:String(nombre||'').trim().slice(0,12)||'Jugador '+(g.pl.length+1),av:av||'a01',col:color(col,g.pl.length%10),uid:uid||null,bot:bot?1:0,dice:[],pink:null});
 
 // ---------- Acciones ----------
 const ACC={
   entrar(g,a,yo){ // alguien llega con su celular
     if(g.phase!=='lobby'||g.pl.length>=MAXJ||g.pl.some(p=>p.uid===yo))return false;
-    g.pl.push(jug(g,a.name,a.av,yo));g.seat.push(g.pl.length-1)},
+    g.pl.push(jug(g,a.name,a.av,yo,0,a.col));g.seat.push(g.pl.length-1)},
   agregar(g,a,yo,host){ // jugador sin celular: lo captura el anfitrión
     if(!host||g.phase!=='lobby'||g.pl.length>=MAXJ)return false;
-    g.pl.push(jug(g,a.name,a.av,null,a.bot));g.seat.push(g.pl.length-1)},
+    g.pl.push(jug(g,a.name,a.av,null,a.bot,a.col));g.seat.push(g.pl.length-1)},
   quitar(g,a,yo,host){
     const p=g.pl[a.j];if(g.phase!=='lobby'||!p||!(host||p.uid===yo)||p.uid===g.host)return false;
     g.pl.splice(a.j,1);g.seat=g.seat.filter(j=>j!==a.j).map(j=>j>a.j?j-1:j)},
   editar(g,a,yo,host){
     const p=g.pl[a.j];if(!p||!(host||p.uid===yo))return false;
-    const n=String(a.name||'').trim().slice(0,12);if(n)p.name=n;if(a.av)p.av=a.av},
+    const n=String(a.name||'').trim().slice(0,12);if(n)p.name=n;if(a.av)p.av=a.av;p.col=color(a.col,p.col)},
+  permitir(g,a,yo,host){if(!host)return false;g.ayuda=a.v?1:0}, // que cualquiera de la mesa pueda capturar por otro
   // Tomar un lugar: quien cambió de celular o perdió su sesión. La app solo lo ofrece si ese lugar está desconectado
   tomar(g,a,yo){
     const p=g.pl[a.j];if(!p||p.bot||p.uid!==(a.de||null)||g.pl.some(q=>q.uid===yo))return false;
@@ -125,16 +124,16 @@ const ACC={
     if(!host||g.phase!=='lobby'||g.pl.length<MINJ)return false;
     g.nid=1;g.pl.forEach(p=>{p.dice=[dado(['y',6],g.nid++)];p.pink=null});g.round=1;abrirRonda(g);aviso(g,'start')},
   listo(g,a){ // entrega su captura: vals = {idDelDado: número}
-    if(!['y','rest'].includes(g.phase)||g.ready.includes(a.j))return false;
+    if(g.phase!=='y'||g.ready.includes(a.j))return false;
     const D=porCapturar(g,a.j);
     if(!D.every(d=>{const v=(a.vals||{})[d.id];return Number.isInteger(v)&&v>=1&&v<=d.s}))return false;
     D.forEach(d=>{d.v=a.vals[d.id]});g.ready.push(a.j);siTodos(g)},
   corregir(g,a){ // antes de que terminen los demás
-    if(!['y','rest'].includes(g.phase)||!g.ready.includes(a.j)||!porCapturar(g,a.j).length)return false;
+    if(g.phase!=='y'||!g.ready.includes(a.j)||!porCapturar(g,a.j).length)return false;
     g.ready=g.ready.filter(j=>j!==a.j)},
   reabrir(g,a,yo,host){ // el anfitrión corrige la ronda recién cerrada: solo ese jugador vuelve a capturar
     if(!host||!['res','end'].includes(g.phase)||!g.pl[a.j])return false;
-    g.hist.pop();g.phase='y';g.redo++;g.panda=null;g.fix=a.j;g.ready=g.seat.filter(j=>j!==a.j);aviso(g,'fix',{j:a.j});
+    g.hist.pop();g.phase='y';g.redo++;g.tie=0;g.panda=null;g.fix=a.j;g.corr=1;g.ready=g.seat.filter(j=>j!==a.j);aviso(g,'fix',{j:a.j});
     if(!porCapturar(g,a.j).length){g.ready.push(a.j);siTodos(g)}},
   visto(g,a){
     if(g.phase!=='res')return false;const n=g.ready.length;
@@ -152,24 +151,23 @@ const ACC={
     if(g.pl.every((_,j)=>k[j]!=null)){
       g.pl.forEach((p,j)=>p.dice.push(dado(BOLSA[k[j]],g.nid++)));g.round++;abrirRonda(g);aviso(g,'round')}},
   otroDado(g,a){ // se equivocó al registrar su dado nuevo
-    const k=g.picks[g.round-1],t=BOLSA[a.t];if(!['y','rest'].includes(g.phase)||!k||!t||g.redo)return false;
+    const k=g.picks[g.round-1],t=BOLSA[a.t];if(g.phase!=='y'||!k||!t||g.redo)return false;
     if(g.ready.includes(a.j)&&porCapturar(g,a.j).length)return false; // ya entregó: primero "Corregir"
     const D=g.pl[a.j].dice,d=D[D.length-1];if(!mismo(d,BOLSA[k[a.j]]))return false;
-    if(g.phase==='rest'&&(d.c==='y'||t[0]==='y'))return false; // los amarillos ya se compararon
     k[a.j]=a.t;d.c=t[0];d.s=t[1];d.g=t[2]?1:0;d.v=null;
     g.ready=g.ready.filter(j=>j!==a.j);if(!porCapturar(g,a.j).length)g.ready.push(a.j);siTodos(g)},
   revancha(g,a,yo,host){
     if(!host||g.phase!=='end')return false;
-    const n=nueva(a.id,g.host,g.local);n.pl=g.pl.map(p=>({...p,dice:[],pink:null}));n.seat=g.seat;n.evn=g.evn;Object.assign(g,n)},
+    const n=nueva(a.id,g.host,g.local);n.pl=g.pl.map(p=>({...p,dice:[],pink:null}));n.seat=g.seat;n.evn=g.evn;n.ayuda=g.ayuda;Object.assign(g,n)},
   cerrarSala(g,a,yo,host){if(!host)return false;g.closed=1}
 };
 const MIAS=['listo','corregir','cambiar','pasar','escoger','otroDado'];
 function aplicar(partida,a,yo){
   if(!partida||!ACC[a.a]||partida.closed)return null;
   if(a.m&&a.m!==momento(partida))return null; // llegó tarde
-  const g=copia(partida), host=!!g.local||g.host===yo;
-  if(MIAS.includes(a.a)){const p=g.pl[a.j];if(!p||!(host||p.uid===yo))return null}
-  if(a.a==='visto'&&!host&&!(a.js||[]).every(j=>g.pl[j]&&g.pl[j].uid===yo))return null;
+  const g=copia(partida), host=!!g.local||g.host===yo, apoya=host||(g.ayuda&&g.pl.some(p=>p.uid===yo));
+  if(MIAS.includes(a.a)){const p=g.pl[a.j];if(!p||!(apoya||p.uid===yo))return null}
+  if(a.a==='visto'&&!apoya&&!(a.js||[]).every(j=>g.pl[j]&&g.pl[j].uid===yo))return null;
   return ACC[a.a](g,a,yo,host)===false?null:g;
 }
 const R={RONDAS,MAXJ,MINJ,ORDEN,BOLSA,rosas,dado,resta,dados,puntosColor,puntos,total,dist,ordenRosas,ordenCambio,ordenDado,conTransp,libres,mismo,quedan,porCapturar,momento,nueva,aplicar};
