@@ -68,7 +68,9 @@ function resolverAmarillos(g){
 function cerrar(g,extra){
   const tot=g.pl.map(puntos), fin=g.round===RONDAS;
   g.hist.push({tot,panda:g.panda,pink:fin?[]:ordenRosas(g,tot,g.panda).slice(0,rosas(g.pl.length)),
-    by:g.pl.map(p=>{const o={};for(const c of ORDEN)if(dados(p).some(d=>d.c===c))o[c]=puntosColor(p,c);return o})});
+    by:g.pl.map(p=>{const o={};for(const c of ORDEN)if(dados(p).some(d=>d.c===c))o[c]=puntosColor(p,c);return o}),
+    // Para las estadísticas: [qué tan altos salieron sus dados (0 a 100 cada uno, sumados), cuántos dados]
+    su:g.pl.map(p=>{const D=dados(p);return [Math.round(D.reduce((a,d)=>a+(d.v-1)/(d.s-1)*100,0)),D.length]})});
   g.phase=fin?'end':'res';g.ready=[];g.fix=null;aviso(g,fin?'end':'res',{...(extra||{}),...(g.corr?{corr:1}:{})});g.corr=0;
 }
 function trasResultados(g){
@@ -86,6 +88,7 @@ function avanzarCambio(g){
   if(t.i>=t.order.length)aEscoger(g,true);
 }
 function aEscoger(g,hubo){
+  if(hubo&&g.trade.log.length)g.hist[g.hist.length-1].cam=g.trade.log.map(l=>l.a);
   g.draft={y:g.y,order:ordenDado(g,g.y,g.panda)};g.picks[g.round]={};g.phase='draft';g.ready=[];
   aviso(g,'draft',{log:hubo?g.trade.log:null});
 }

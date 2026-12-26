@@ -103,6 +103,16 @@
         "$other": { ".validate": false }
       }
     },
+    "tablas": {
+      "$g": {
+        ".read": "auth != null && root.child('grupos').child($g).child('members').child(auth.uid).val() === true",
+        ".write": "auth != null && !newData.exists() && root.child('grupos').child($g).child('owner').val() === auth.uid",
+        "$id": {
+          ".write": "auth != null && newData.exists() && root.child('grupos').child($g).child('members').child(auth.uid).val() === true",
+          ".validate": "$id.matches(/^[0-9]{13}$/) && newData.isString() && newData.val().length < 6000"
+        }
+      }
+    },
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

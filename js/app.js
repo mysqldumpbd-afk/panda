@@ -149,7 +149,7 @@ function home(){
   ${L.room?btn('volverSala',cargando||`Volver a la sala ${esc(L.room)}`,'main',cargando?'disabled':''):vivo()?btn('volverLocal',L.local.phase==='lobby'?'Seguir armando la mesa':`Seguir partida, ronda ${L.local.round} de ${RONDAS}`,'main'):''}
   ${L.room?btn('olvidar','Salir de esa sala','line'):`<div class="two">${btn('ir:crear','Crear sala',vivo()?'line':'main')}${btn('ir:unir','Unirme','line')}</div>`}
   <nav class="nav" aria-label="Menú de inicio">${L.room?'':item('ir:practica','dado','Practicar','Contra pandas simulados')}
-  ${Red.activa?item('ir:gente','gente','Amigos y grupos',conCuenta()?(GT.pendientes()?`<b class="globo">${GT.pendientes()}</b> ${GT.pendientes()===1?'pendiente':'pendientes'}`:Social.S.amigos.length?`${Social.S.amigos.filter(u=>Social.S.on[u]).length} en línea`:'Invita sin mandar el código'):'Entra con tu cuenta para usarlos'):''}${L.room||!Red.activa?'':item('ir:tablero','table','Tablero para tablet','Marcador y gráficas al centro de la mesa')}${item('ir:historial','hist','Historial')}${item('ir:reglas','book','Cómo se juega')}${item('ir:ajustes','gear','Configuración')}</nav></main>`;
+  ${Red.activa?item('ir:gente','gente','Amigos y grupos',conCuenta()?(GT.pendientes()?`<b class="globo">${GT.pendientes()}</b> ${GT.pendientes()===1?'pendiente':'pendientes'}`:Social.S.amigos.length?`${Social.S.amigos.filter(u=>Social.S.on[u]).length} en línea`:'Invita sin mandar el código'):'Entra con tu cuenta para usarlos'):''}${L.room||!Red.activa?'':item('ir:tablero','table','Tablero para tablet','Marcador y gráficas al centro de la mesa')}${item('ir:historial','hist','Estadísticas','Tus números, rivales y partidas')}${item('ir:reglas','book','Cómo se juega')}${item('ir:ajustes','gear','Configuración')}</nav></main>`;
 }
 const yoForm=()=>`<label><span class="lbl">Tu nombre</span><input id="name" maxlength="12" autocomplete="off" placeholder="Como te dicen en la mesa" value="${esc(L.name)}"></label>${btn('hoja:avatar',`${cara(L)}<span><b>Tu avatar</b><small>Panda, accesorios y color</small></span>${ic('go')}`,'ficha')}`;
 const sinRed=()=>Red.activa?'':'<p class="nota">Falta conectar Firebase para jugar con varios celulares. Mientras tanto puedes jugar con un solo celular desde Configuración.</p>';
@@ -174,7 +174,7 @@ function perfil(){
   return bar('Tu perfil')+`<main class="wrap">${nota()}<label><span class="lbl">Tu nombre</span><input id="name" maxlength="12" autocomplete="off" placeholder="Como te dicen en la mesa" value="${esc(L.name)}"></label>
   <section>${avatares('',L)}</section>
   <section><h2>Tu celebración</h2>${celebra()}</section>
-  <section><h2>Tus números</h2>${M.length?`<div class="yel nums4"><div><b>${M.length}</b>${M.length===1?'partida':'partidas'}</div><div><b>${M.filter(x=>x.g).length}</b>ganadas</div><div><b>${Math.max(...M.map(x=>x.t))}</b>mejor total</div><div><b>${Math.max(...M.map(x=>x.r))}</b>mejor ronda</div></div>`:'<p class="soft">Aparecen al terminar tu primera partida.</p>'}${btn('ir:historial','Ver historial','line')}</section>
+  <nav class="nav">${item('ir:historial','hist','Tus estadísticas',M.length?`${M.length===1?'1 partida':M.length+' partidas'}, ${M.filter(x=>x.g).length} ganadas`:'Aparecen al terminar tu primera partida')}</nav>
   ${Red.activa?`<section><h2>Tu cuenta</h2>${conCuenta()?`<p>Entraste como <b>${esc(usuario.email||usuario.displayName||'Google')}</b>. Tu perfil y tu historial te siguen a cualquier celular.</p>${btn('cerrarSesion','Cerrar sesión','line',L.room?'disabled':'')}`:`<p>Juegas como invitado. Si entras con una cuenta, conservas lo que ya tienes.</p>${L.room?'':botGoogle()+btn('ir:correo','Continuar con correo','line alto')}`}${L.room?'<p class="soft">Sal de la sala para cambiar de cuenta.</p>':''}</section>`:''}</main>`;
 }
 const crear=()=>bar('Crear sala')+`<main class="wrap">${sinRed()}${nota()}${yoForm()}</main>${foot('crear',cargando||'Abrir la sala',!!cargando||!Red.activa)}`;
@@ -183,8 +183,10 @@ const unir=()=>bar('Unirme')+`<main class="wrap">${sinRed()}${nota()}<label><spa
 const pagTablero=()=>bar('Tablero para tablet')+`<main class="wrap">${nota()}<p>Deja una tablet al centro: muestra en vivo la clasificación, los movimientos y las gráficas. Solo mira; no ocupa lugar ni cambia nada.</p><label><span class="lbl">Código de la sala</span><input id="codigo" class="codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC23" value="${esc(codigo)}"></label></main>${foot('abrirTablero',cargando||'Mostrar la partida',!!cargando||!Red.activa||codigo.length!==5)}`;
 const uno=()=>bar('Un solo celular')+`<main class="wrap"><p>Tú capturas los dados de todos. La app te va diciendo de quién sigue.</p>${yoForm()}</main>${foot('uno','Armar la mesa')}`;
 function practica(){return bar('Practicar')+`<main class="wrap">${yoForm()}<div><p class="lbl">¿Cuántos juegan, contándote?</p><div class="nums">${[2,3,4,5,6,7,8,9,10].map(n=>btn('np:'+n,n,'line'+((L.np||4)===n?' on':''),`aria-pressed="${(L.np||4)===n}"`)).join('')}</div></div></main>${foot('practica','Empezar a practicar')}`}
+let pesH='yo';
 function historial(){
-  return bar('Historial')+`<main class="wrap">${L.log.length?L.log.map(x=>{const T=x.names.map((_,j)=>x.rounds.reduce((a,q)=>a+q[j],0)),mx=Math.max(...T),W=x.names.filter((_,j)=>T[j]===mx);
+  const pes=`<div class="seg pest">${[['yo','Tus números'],['contra','Rivales'],['partidas','Partidas']].map(([k,t])=>btn('hist:'+k,t,'line'+(pesH===k?' on':''),`aria-pressed="${pesH===k}"`)).join('')}</div>`;
+  return bar('Estadísticas')+`<main class="wrap">${pes}${pesH==='yo'?NU.personal():pesH==='contra'?NU.contra():L.log.length?L.log.map(x=>{const T=x.names.map((_,j)=>x.rounds.reduce((a,q)=>a+q[j],0)),mx=Math.max(...T),W=x.names.filter((_,j)=>T[j]===mx);
     return `<details><summary><span><strong>${W.length>1?'Empate: ':'Ganó '}${esc(W.join(' y '))}</strong><br><span class="soft">${new Date(+x.id).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}, ${x.names.length} jugadores</span></span><b>${num(mx)}</b></summary>${tablaRondas(x.rounds,x.seat,x.names,x.rounds.length)}</details>`}).join('')+btn('hoja:borrar','Borrar historial','warn'):`<div class="vacio"><img src="img/pandas/c.webp" alt=""><h2>Todavía no hay partidas</h2><p class="soft">Al terminar las 10 rondas, el resultado se guarda aquí.</p></div>`}</main>`;
 }
 function reglas(){
@@ -293,14 +295,15 @@ function explica(p){
   return `<section><h2>Cómo salió el puntaje</h2><ul class="exp">${rows.join('')}</ul><div class="calc total"><strong>${cs.length>1?signed(T)+' =':'Total'}</strong><b>${num(R.puntos(p))}</b></div></section>`;
 }
 // ---------- Tablero ----------
-let marca=0,tocado=0;
-// En la tablet, con más de 6 jugadores, el panel rota solo; si alguien lo toca, espera un minuto
-setInterval(()=>{const g=G();if(!mirar||!g||g.pl.length<7||!g.hist.length||pop.open||sheet||Date.now()-tocado<60000)return;const m=['graf','ronda','color'];L.modo=m[(m.indexOf(L.modo)+1)%3];marca=0;draw()},15000);
-const TB=window.Tablero({FONDOS,LINEA,accDe,avDe,G,C,esc,num,plus,nm,die,dt,cara,btn,heat,lista,ausente,espera,PANDA,pts,ic});
+let marca=0,tocado=0,pest='puntos';
+// En la tablet las hojas rotan solas cada 20 s (marcador, estadísticas, dados); si alguien la toca, esperan un minuto
+setInterval(()=>{const g=G();if(!mirar||!g||g.hist.length<(g.pl.length>6?1:2)||pop.open||sheet||Date.now()-tocado<60000)return;const m=g.pl.length>6?['graf','ronda','color','datos','compara','mano']:['ronda','datos','mano'];L.modo=m[(m.indexOf(L.modo)+1)%3];marca=0;draw()},20000);
+const TB=window.Tablero({FONDOS,LINEA,accDe,avDe,G,C,esc,num,plus,nm,die,dt,cara,btn,heat,lista,ausente,espera,PANDA,pts,ic,enMano:p=>enMano(p)});
 const tablero=vuelve=>TB.pagina({bolsa:bolsaViva(),sala:L.room,qr:L.room&&G().phase==='lobby'?qr():'',oval:G().phase==='lobby'?oval():'',pasos:['lobby','end'].includes(G().phase)?'':pasos(),modo:L.modo,marca:Math.min(marca,G().hist.length),vuelve});
 // ---------- Amigos y grupos ----------
 const Social=window.Social;let invitados=[],verGrupo='';
-const GT=window.Gente({btn,cara,esc,ic,item,bar,nota,qrDe,url,seguro:(...a)=>seguro(...a),grupo:()=>L.grupo,invitados:()=>invitados,enSala:()=>G()?G().pl.map(p=>p.uid).filter(Boolean):[]});
+const NU=window.Numeros({btn,cara,esc,ic,num,pts,log:()=>L.log,yo:()=>Red.uid(),mio:()=>L,perfil:u=>u&&u===Red.uid()?L:Social.S.perfil[u]});
+const GT=window.Gente({campeones:(g,M)=>NU.campeones(g,M),btn,cara,esc,ic,item,bar,nota,qrDe,url,seguro:(...a)=>seguro(...a),grupo:()=>L.grupo,invitados:()=>invitados,enSala:()=>G()?G().pl.map(p=>p.uid).filter(Boolean):[]});
 // Mientras la mesa está en espera, el grupo elegido la ve; al empezar o cerrarse, se quita el aviso
 let avisado;
 function avisarGrupo(){
@@ -321,7 +324,7 @@ const rosaAviso=(P,r)=>{const m=propio(),o=P.filter(j=>j!==m);return (P.includes
 const enMano=p=>dados(G().phase==='res'?{dice:p.dice}:p);
 function ranking(fin){
   const g=G(), h=g.hist[g.hist.length-1], T=g.pl.map((_,j)=>R.total(g,j)), max=Math.max(1,...T);
-  return `<ol class="ranks">${[...g.seat].sort((a,b)=>T[b]-T[a]).map(j=>{const now=Math.max(0,h.tot[j]),old=Math.max(0,T[j]-now);return `<li><div class="row"><span class="quienes"><em>${T.filter(t=>t>T[j]).length+1}</em>${cara(g.pl[j],'',!fin&&h.panda===j?PANDA:'')}<span><strong>${esc(nm(j))}</strong>${fin?'':rosaDe(j)}</span></span><span><span class="soft">${plus(h.tot[j])}</span> <b>${num(T[j])}</b></span></div>
+  return `<ol class="ranks">${[...g.seat].sort((a,b)=>T[b]-T[a]).map(j=>{const now=Math.max(0,h.tot[j]),old=Math.max(0,T[j]-now);return `<li><div class="row"><span class="quienes"><em>${T.filter(t=>t>T[j]).length+1}</em>${cara(g.pl[j],'',!fin&&h.panda===j?PANDA:'')}<span><strong>${esc(nm(j))}</strong>${fin?'':(h.panda===j&&j===propio()?'<span class="tag oro">Te llevas el panda</span> ':'')+rosaDe(j)}</span></span><span><span class="soft">${plus(h.tot[j])}</span> <b>${num(T[j])}</b></span></div>
   <div class="bar"><i style="width:${old/max*100}%"></i><i style="width:${now/max*100}%"></i></div>${fin||!g.pl[j].dice.some(d=>d.v!=null)||g.phase!=='res'?'':`<div class="mini">${dados(g.pl[j]).map(d=>die(d)).join('')}</div>`}</li>`}).join('')}</ol>`;
 }
 function resultados(){
@@ -353,7 +356,7 @@ function dadoNuevo(){
 function fin(){
   const g=G(), T=g.pl.map((_,j)=>R.total(g,j)), mx=Math.max(...T), w=g.seat.filter(j=>T[j]===mx), solo=w.length===1&&w[0]===mio();
   return `<header class="top final"><div class="wrap"><div class="ganador">${cara(g.pl[w[0]])}</div><div><p class="sub">Después de ${RONDAS} rondas</p><h1>${w.length>1?`Empate: ${lista(w)}`:solo?'¡Ganaste!':'Ganó '+esc(g.pl[w[0]].name)}</h1><p class="big">${num(mx)}</p></div></div></header>
-  <main class="wrap">${nota()}${ranking(true)}${host()?btn('revancha','Revancha con los mismos','main')+'<p class="soft">¿Un error en la última ronda? Ábrela desde la Tabla, tocando a la persona.</p>':enLinea()?'<p class="soft">El anfitrión puede dar revancha; no cierres esta pantalla.</p>':''}${btn('ir:tabla','Ver la tabla completa','line')}${btn('salir','Ir al inicio','line')}</main>`;
+  <main class="wrap">${nota()}${ranking(true)}${host()?btn('revancha','Revancha con los mismos','main')+'<p class="soft">¿Un error en la última ronda? Ábrela en Tabla, pestaña Dados, tocando a la persona.</p>':enLinea()?'<p class="soft">El anfitrión puede dar revancha; no cierres esta pantalla.</p>':''}${btn('ir:tabla','Ver la tabla completa','line')}${btn('salir','Ir al inicio','line')}</main>`;
 }
 // Color por lugar en la fila: verde el más alto, rojo el más bajo. Por lugar y no por diferencia,
 // para que un puntaje disparado no pinte de rojo a todos los demás.
@@ -368,11 +371,14 @@ function tablaRondas(rounds,seat,names,n){
 let hojaDe=null;
 function tabla(){
   const g=G(), k=hojaDe!=null&&g.pl[hojaDe]?hojaDe:Math.max(0,J()), P=Object.keys(g.picks).filter(r=>g.pl.some((_,j)=>g.picks[r][j]!=null));
-  return bar('Tabla')+`<main class="wrap"><section><h2>Puntos por ronda</h2>${tablaRondas(g.hist.map(h=>h.tot),g.seat,g.pl.map((_,j)=>nm(j)),RONDAS)}<div class="leg"><span>Más bajo</span><i></i><span>Más alto</span></div></section>
-  <section><h2>Hoja por color</h2><div class="seg varios">${g.seat.map(j=>btn('hojaDe:'+j,esc(nm(j)),'line'+(j===k?' on':''),`aria-pressed="${j===k}"`)).join('')}</div><table><thead><tr><th scope="col">R</th>${ORDEN.map(c=>`<th scope="col" aria-label="${C[c].n}"><i class="dot" style="background:${C[c].bg}"></i></th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${g.hist.map((h,i)=>`<tr><th scope="row">${i+1}</th>${ORDEN.map(c=>`<td>${h.by[k][c]==null?'':num(h.by[k][c])}</td>`).join('')}<td class="best">${num(h.tot[k])}</td></tr>`).join('')}</tbody></table>${g.hist.length?'':'<p class="soft">Se llena al cerrar cada ronda.</p>'}</section>
+  const X=g.hist.length?TB.hoja(Math.min(marca,g.hist.length)):null,N=k=>X?`<div class="numeros">${X[k]}</div>`:'';
+  const pes=`<div class="seg pest">${[['puntos','Puntos'],['datos','Estadísticas'],['dados','Dados']].map(([k,t])=>btn('pestana:'+k,t,'line'+(pest===k?' on':''),`aria-pressed="${pest===k}"`)).join('')}</div>`;
+  const cuerpo=pest==='datos'?(X?N('datos'):'<p class="soft">Aparecen al cerrar la primera ronda.</p>'):pest==='dados'?`${X?N('mano'):`<section><h2>Dados de cada quien</h2>${g.seat.map(j=>`<h3>${esc(nm(j))}</h3><div class="mini">${enMano(g.pl[j]).map(d=>die(d,d.s)).join('')}</div>`).join('')}</section>`}
   ${P.length?`<section><h2>Qué eligió cada quien</h2><div class="scroll"><table style="min-width:${(g.pl.length+1)*48}px"><thead><tr><th scope="col">R</th>${g.seat.map(j=>`<th scope="col">${esc(nm(j))}</th>`).join('')}</tr></thead><tbody>${P.map(r=>`<tr><th scope="row">${r}</th>${g.seat.map(j=>{const i=g.picks[r][j];return `<td>${i!=null?die(dt(BOLSA[i]),BOLSA[i][1]):''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></section>`:''}
-  <section><h2>Orden de la mesa</h2>${host()&&g.phase!=='end'?'<p class="soft">Arrastra para cambiar lugares.</p>':''}${oval()}</section>
-  <section><h2>Dados de cada quien</h2>${g.seat.map(j=>`<h3>${esc(nm(j))}</h3><div class="mini">${enMano(g.pl[j]).map(d=>die(d,d.s)).join('')}</div>`).join('')}</section></main>`;
+  <section><h2>Orden de la mesa</h2>${host()&&g.phase!=='end'?'<p class="soft">Arrastra para cambiar lugares.</p>':''}${oval()}</section>`:`${N('grafica')}<section><h2>Puntos por ronda</h2>${tablaRondas(g.hist.map(h=>h.tot),g.seat,g.pl.map((_,j)=>nm(j)),RONDAS)}<div class="leg"><span>Más bajo</span><i></i><span>Más alto</span></div></section>
+  ${N('color')}
+  <section><h2>Hoja por color</h2><div class="seg varios">${g.seat.map(j=>btn('hojaDe:'+j,esc(nm(j)),'line'+(j===k?' on':''),`aria-pressed="${j===k}"`)).join('')}</div><table><thead><tr><th scope="col">R</th>${ORDEN.map(c=>`<th scope="col" aria-label="${C[c].n}"><i class="dot" style="background:${C[c].bg}"></i></th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${g.hist.map((h,i)=>`<tr><th scope="row">${i+1}</th>${ORDEN.map(c=>`<td>${h.by[k][c]==null?'':num(h.by[k][c])}</td>`).join('')}<td class="best">${num(h.tot[k])}</td></tr>`).join('')}</tbody></table>${g.hist.length?'':'<p class="soft">Se llena al cerrar cada ronda.</p>'}</section>`;
+  return bar('Tabla')+`<main class="wrap">${pes}${cuerpo}</main>`;
 }
 
 // ---------- Avisos entre fases ----------
@@ -397,9 +403,12 @@ const AV={
     return fiesta(FIESTAS[celDe(g,p)],{p,mas:w.slice(1).map(j=>g.pl[j]),nombre:w.length>1?lista(w):esc(p.name),puntos:pts(mx),frase:w.length>1?'':F[suerte(g.id+mx,5)],boton:btn('cerrarAviso','Ver resultados','main')+(mirar?'<i class="cuenta" style="animation-duration:15s"></i>':'')})},
   res(e){const g=G(),h=g.hist[g.hist.length-1];if(!h)return '';
     const T=g.pl.map((_,k)=>R.total(g,k)),m=mios(),j=m.length===1?m[0]:-1,n=g.hist.length,rosa=rosaAviso(h.pink,n+1),corr=e.corr?'<p>Se corrigió la ronda. Este resultado reemplaza al anterior.</p>':'',
-      panda=`<p class="elpanda"><img src="img/panda.webp" alt=""><span><b>${h.panda===propio()?'Te quedas el panda':esc(PC(h.panda).name)+' se queda el panda'}</b>${e.y?`<br>${e.y[h.panda]} en amarillos`:''}</span></p>`;
-    if(mirar){const O=[...g.seat].sort((a,b)=>h.tot[b]-h.tot[a]),w=O.filter(j=>h.tot[j]===h.tot[O[0]]);return popup(`${lista(w)} ${w.length>1?'ganaron':'ganó'} la ronda ${n}`,`<div class="yel">${O.map(j=>`<div class="${w.includes(j)?'win':''}"><b>${plus(h.tot[j])}</b>${esc(nm(j))}</div>`).join('')}</div>${panda}`,'',ganador(g.pl[w[0]]))}
-    return popup(j<0?`Ronda ${n} cerrada`:`${plus(h.tot[j])} en la ronda ${n}`,`${corr}${j<0?'':`<p>Vas en el lugar ${T.filter(t=>t>T[j]).length+1} con ${pts(T[j])}.</p>`}${panda}${rosa}${j>=0&&g.pl[j].pink&&!h.pink.includes(j)?'<p>Devuelve el rosa que usaste.</p>':''}`,m.some(espera)&&g.phase==='res'?{a:'seguir',t:'Seguir',otro:'Ver a todos',seg:20}:'Ver cómo quedaron',h.pink.includes(propio())?arte('k'):'')},
+      // Igual que el rosa: el panda amarillo y su etiqueta solo le salen a quien se lo lleva; a los demás, texto normal
+      mia=h.panda!=null&&h.panda===propio(),ama=e.y&&h.panda!=null?` con ${e.y[h.panda]} en amarillos`:'',
+      panda=h.panda==null?'':mia?`<p><span class="tag oro grande">Te llevas el panda</span></p><p class="soft">Ganaste${ama}. Toma la ficha de la mesa.</p>`:`<p class="soft">${esc(PC(h.panda).name)} se lleva el panda${ama}.</p>`,
+      dibujos=[mia?'y':'',h.pink.includes(propio())?'k':''].filter(Boolean);
+    if(mirar){const O=[...g.seat].sort((a,b)=>h.tot[b]-h.tot[a]),panda=h.panda==null?'':`<p class="elpanda"><img src="img/panda.webp" alt=""><span><b>${esc(PC(h.panda).name)} se lleva el panda</b>${e.y?`<br>${e.y[h.panda]} en amarillos`:''}</span></p>`,w=O.filter(j=>h.tot[j]===h.tot[O[0]]);return popup(`${lista(w)} ${w.length>1?'ganaron':'ganó'} la ronda ${n}`,`<div class="yel">${O.map(j=>`<div class="${w.includes(j)?'win':''}"><b>${plus(h.tot[j])}</b>${esc(nm(j))}</div>`).join('')}</div>${panda}`,'',ganador(g.pl[w[0]]))}
+    return popup(j<0?`Ronda ${n} cerrada`:`${plus(h.tot[j])} en la ronda ${n}`,`${corr}${j<0?'':`<p>Vas en el lugar ${T.filter(t=>t>T[j]).length+1} con ${pts(T[j])}.</p>`}${panda}${rosa}${j>=0&&g.pl[j].pink&&!h.pink.includes(j)?'<p>Devuelve el rosa que usaste.</p>':''}`,m.some(espera)&&g.phase==='res'?{a:'seguir',t:'Seguir',otro:'Ver a todos',seg:20}:'Ver cómo quedaron',dibujos.length?`<div class="artes">${dibujos.map(arte).join('')}</div>`:'')},
   trade(){const c=R.conTransp(G());return popup('Hay intercambios',`<p>${c.length===1&&c[0]===mio()?'Solo tú tienes transparente.':`Tiene transparente: ${lista(c)}.`} Puede cambiarlo por un dado de cualquier otro jugador, menos los rosas.</p>`,'Entendido',arte('c'))},
   draft(){const n=G().pl.length+1,D=Array.from({length:Math.min(n,9)},(_,i)=>dt(BOLSA[(suerte(G().id+G().round,97)+i*5)%BOLSA.length]));
     return `<div class="show saca"><div class="saca-b">${D.map((d,i)=>dimg(d,`style="--x:${Math.round((i-(D.length-1)/2)*Math.min(17,74/(D.length-1)))};--r:${i%2?200:-160}deg;--y:${-47-11*Math.sin(Math.PI*(i+.5)/D.length)};animation-delay:${.95+i*.07}s"`)).join('')}<img class="saca-s" src="img/bolsa.webp" alt=""></div><h2 id="popT">Saquen ${n} dados</h2><p class="sh-t">Todavía no tiren. Primero cada quien toma uno.</p></div>`},
@@ -418,7 +427,7 @@ function siguienteAviso(){
 const seguro=(t,b,a,y)=>`<div class="pop"><h2 id="menuT">${t}</h2><p>${b}</p>${btn(a,y,'main peligro')}${btn('cerrarHoja','Cancelar','line')}</div>`;
 let nuevoAv='a04',nuevoCol=3,nuevoAcc='';
 const otroAv=()=>{nuevoAv=AVS[rnd(26)];nuevoCol=(nuevoCol+1)%8;nuevoAcc=''};
-const HOJA={...GT.HOJAS,
+const HOJA={...GT.HOJAS,rival:i=>NU.rival(i),
   main(){const g=G();return `<h2 id="menuT">Menú</h2><div class="nav">${g.phase==='lobby'?'':item('ir:tabla','table','Tabla de puntos')+item('ir:board','hist','Tablero y gráficas')}${enLinea()?item('hoja:qr','share','Mostrar el QR','Sala '+esc(L.room)):''}${item('ir:reglas','book','Cómo se juega')}${item('ir:ajustes','gear','Configuración',enLinea()&&apoya()&&!g.local?'Apoyar a alguien, sonidos, tema':'')}${item('salir','out','Salir al inicio','Puedes volver después')}${host()?item('hoja:terminar','bin',enLinea()?'Terminar para todos':'Abandonar partida','','warn'):''}</div>${btn('cerrarHoja','Seguir','main')}`},
   qr:()=>`<h2 id="menuT">Entrar a esta mesa</h2>${pasalo('Que lo escanee',G().phase==='lobby'?'Entra directo a la mesa.':'Sirve para volver a tu lugar o para mirar desde una tablet.',L.room)}${btn('compartir',ic('share')+'Mandar el enlace','line')}${btn('cerrarHoja','Listo','main')}`,
   fiesta:()=>fiesta(FIESTAS[muestraCel],{p:L,nombre:esc(L.name||'Tu nombre'),puntos:'Así se verá al ganar',frase:FRASES[1][muestraCel%5],boton:btn('cerrarHoja','Cerrar','main')}),
@@ -506,9 +515,12 @@ function draw(){
 }
 // Guarda el resultado en este celular y, si hay sesión, en la nube. Si se corrige la última ronda, se reemplaza.
 function registrar(g){
-  const x={id:g.id,names:g.pl.map(p=>p.name),seat:g.seat,rounds:g.hist.map(h=>h.tot),...(mio()>=0?{me:mio()}:g.local?{me:0}:{})}, i=L.log.findIndex(q=>q.id===x.id), t=JSON.stringify(x);
+  const x={id:g.id,names:g.pl.map(p=>p.name),seat:g.seat,rounds:g.hist.map(h=>h.tot),
+    // Para las estadísticas entre partidas: cuentas, avatares, veces con el panda y qué tan altos salieron los tiros
+    u:g.pl.map(p=>p.uid||null),c:g.pl.map(p=>[avDe(p),p.col,p.acc||'']),pa:g.pl.map((_,j)=>g.hist.filter(h=>h.panda===j).length),lu:g.pl.map((_,j)=>{const S=g.hist.filter(h=>h.su),n=S.reduce((a,h)=>a+h.su[j][1],0);return n?Math.round(S.reduce((a,h)=>a+h.su[j][0],0)/n):null}),...(mio()>=0?{me:mio()}:g.local?{me:0}:{})}, i=L.log.findIndex(q=>q.id===x.id), t=JSON.stringify(x);
   if(i>=0&&JSON.stringify(L.log[i])===t)return;if(mirar||g.pl.some(p=>p.bot))return;
   if(i>=0)L.log[i]=x;else{L.log.unshift(x)}L.log=L.log.slice(0,60);if(Red.activa&&(!enLinea()||mio()>=0))Red.guardarPartida(x);
+  if(enLinea()&&mio()>=0&&conCuenta())Social.partida(x);
 }
 
 // ---------- Que la mesa no se trabe ----------
@@ -608,6 +620,8 @@ const A={
   np(n){L.np=+n},
   ajuste(k){L[k]=!L[k]}, tema(t){L.tema=t},
   abrirTablero(){L.tablero=true;return conRed('Conectando…',()=>entrar(codigo,true))},
+  hist(k){pesH=k;scrollTo(0,0)},
+  pestana(k){pest=k;marca=0;scrollTo(0,0)},
   marca(i){marca=marca===+i?0:+i}, modo(m){L.modo=m;tocado=Date.now()}, girar(){L.gira=!L.gira},
   async completa(){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}},
   crear(){L.tablero=false;if(!pedirNombre())return;return conRed('Abriendo la sala…',async()=>{const c=await Red.crear(ficha());L.apoyo=[];L.room=c;L.seen=0;act=null;mirar=false;invitados=[];L.grupo=null;avisado=undefined;L.view='game'})},
@@ -656,12 +670,12 @@ const A={
   google(){return conRed('Abriendo Google…',async()=>{await Red.conGoogle();if(conCuenta())await yaEntro()})},
   async cerrarSesion(){Social.parar();await Red.cerrarSesion();L.log=[];L.entro=false;L.view='acceso'},
   // ---------- Amigos y grupos ----------
-  grupo(g){verGrupo=g;L.view='grupo'},
+  grupo(g){verGrupo=g;L.view='grupo';Social.verTabla(g,L.log)},
   entrarA(c,de){L.tablero=false;if(!pedirNombre())return;return conRed('Entrando…',async()=>{try{await entrar(c,true)}finally{if(de)Social.quitarInv(de)}})},
   ignorar:u=>Social.quitarInv(u),
   pedirAmigo(){const c=limpio('codAmigo');if(c.length!==6){msg='El código de amigo tiene 6 caracteres.';return}return conRed('',async()=>{msg=await Social.pedir(c)==='si'?'Ya son amigos.':'Solicitud enviada. Aparecerá aquí cuando la acepte.'})},
   aceptar:u=>conRed('',()=>Social.aceptar(u)), rechazar:u=>conRed('',()=>Social.rechazar(u)), quitarAmigo:u=>conRed('',()=>Social.quitar(u)),
-  crearGrupo(){const n=document.getElementById('nomGrupo').value.trim();if(!n){sheet='nuevoGrupo';return}return conRed('',async()=>{verGrupo=await Social.crearGrupo(n);L.view='grupo'})},
+  crearGrupo(){const n=document.getElementById('nomGrupo').value.trim();if(!n){sheet='nuevoGrupo';return}return conRed('',async()=>{verGrupo=await Social.crearGrupo(n);Social.verTabla(verGrupo,L.log);L.view='grupo'})},
   unirGrupo(){const c=limpio('codGrupo');if(c.length!==8){msg='El código de grupo tiene 8 caracteres.';return}return conRed('',async()=>{await Social.entrarGrupo(c);msg='Ya estás en el grupo.'})},
   dejarGrupo:g=>conRed('',async()=>{await Social.salirGrupo(g);L.view='gente'}), borrarGrupo:g=>conRed('',async()=>{await Social.borrarGrupo(g);L.view='gente'}),
   sacar(x){const [g,u]=x.split('.');return conRed('',()=>Social.sacar(g,u))},

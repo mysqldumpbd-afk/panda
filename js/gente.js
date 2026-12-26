@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const Red=window.Red, LETRAS=Red.LETRAS;
-const VACIO=()=>({codigo:'',amigos:[],sol:[],inv:{},grupos:{},perfil:{},on:{}});
+const VACIO=()=>({codigo:'',amigos:[],sol:[],inv:{},grupos:{},perfil:{},on:{},tablas:{}});
 const Social={S:VACIO(),yo:null,alCambiar(){},alInvitar(){}};
 let fuera=[], mirando={}, db=null, conex=null;
 const HORA=()=>firebase.database.ServerValue.TIMESTAMP;
@@ -53,14 +53,26 @@ Social.crearGrupo=async nombre=>{const g=azar(8);await db.ref('grupos/'+g).set({
 Social.entrarGrupo=async g=>{try{await db.ref(`grupos/${g}/members/${Social.yo}`).set(true)}catch(e){throw falla('singrupo')}await db.ref(`users/${Social.yo}/groups/${g}`).set(true);seguirGrupo(g)};
 Social.salirGrupo=async g=>{
   const x=Social.S.grupos[g],otros=Object.keys(x.members).filter(u=>u!==Social.yo);
-  if(!otros.length)await db.ref('grupos/'+g).remove();
+  if(!otros.length){await db.ref('tablas/'+g).remove().catch(()=>{});await db.ref('grupos/'+g).remove()}
   else await db.ref('grupos/'+g).update({...(x.owner===Social.yo?{owner:otros[0]}:{}),['members/'+Social.yo]:null});
   await db.ref(`users/${Social.yo}/groups/${g}`).remove();
 };
 Social.sacar=(g,u)=>db.ref(`grupos/${g}/members/${u}`).remove();
-Social.borrarGrupo=g=>db.ref('grupos/'+g).remove();
+Social.borrarGrupo=async g=>{await db.ref('tablas/'+g).remove().catch(()=>{});return db.ref('grupos/'+g).remove()};
 // Aviso de mesa abierta para todo el grupo. Al cerrar, solo borra el aviso propio
 Social.salaGrupo=(g,sala,antes)=>{const x=Social.S.grupos[g];if(!x)return;if(!sala&&(!x.sala||x.sala.code!==antes))return;return db.ref(`grupos/${g}/sala`).set(sala?JSON.stringify({code:sala,by:Social.yo,at:Date.now()}):null).catch(e=>console.warn('[Gente]',e.message))};
+// ---------- Tabla de campeones: tablas/{grupo}/{partida}. Solo la leen y escriben sus miembros ----------
+const deLaMesa=(g,x)=>{const m=Social.S.grupos[g]&&Social.S.grupos[g].members;return !!m&&!!x.u&&x.u.filter(u=>u&&m[u]).length>1};
+Social.anotar=(g,x)=>{const {me,...r}=x;return db.ref(`tablas/${g}/${x.id}`).set(JSON.stringify(r)).catch(e=>console.warn('[Tabla]',e.message))};
+// Una partida cuenta en cada grupo tuyo donde al menos dos jugadores son miembros. Todos escriben lo mismo, así que no se duplica
+Social.partida=x=>{if(Social.yo)for(const g in Social.S.grupos)if(deLaMesa(g,x))Social.anotar(g,x)};
+// Al abrir el grupo se leen sus partidas y se suben las tuyas que falten (por ejemplo, si la señal falló al terminar)
+Social.verTabla=(g,mias)=>{
+  if(mirando['t'+g]||!Social.yo)return;mirando['t'+g]=1;let primera=true;const r=db.ref('tablas/'+g).limitToLast(200);
+  const h=r.on('value',s=>{const v=s.val()||{};Social.S.tablas[g]=Object.values(v).map(texto).filter(x=>x&&x.names&&x.rounds);
+    if(primera){primera=false;mias.filter(x=>!v[x.id]&&deLaMesa(g,x)).forEach(x=>Social.anotar(g,x))}Social.alCambiar()},e=>{console.warn('[Tabla]',e.message);Social.S.tablas[g]=[];Social.alCambiar()});
+  fuera.push(()=>r.off('value',h));
+};
 window.Social=Social;
 
 // ---------- Pantallas ----------
@@ -88,6 +100,7 @@ function grupo(id){
   const g=S().grupos[id];if(!g)return bar('Grupo')+`<main class="wrap">${nota()}<p>Ya no estás en este grupo.</p></main>`;
   const M=orden(Object.keys(g.members)),mio=g.owner===Social.yo;
   return bar(esc(g.name))+`<main class="wrap">${nota()}${avisos()}${btn('mesaGrupo:'+id,'Abrir mesa y avisar al grupo','main')}
+  ${H.campeones(g,S().tablas[id])}
   <section><h2>${M.length} ${M.length===1?'persona':'personas'}</h2>${M.map(u=>fila(u,(u===Social.yo?'Tú':estado(u))+(u===g.owner?' · Creó el grupo':''),mio&&u!==Social.yo?btn(`hoja:sacar:${id}.${u}`,'Quitar','line'):'')).join('')}</section>
   <section><h2>Invitar al grupo</h2>${compartir('compartirGrupo:'+id,id,'Código del grupo',H.url('grupo',id))}</section>
   ${btn('hoja:dejarGrupo:'+id,'Salir del grupo','warn')}${mio?btn('hoja:borrarGrupo:'+id,'Borrar el grupo','warn'):''}</main>`;
@@ -99,7 +112,7 @@ const HOJAS={
   amigo:u=>`<div class="dequien">${cara(P(u))}<div><h2 id="menuT">${esc(P(u).name)}</h2><p class="soft">${estado(u)}</p></div></div>${btn('quitarAmigo:'+u,'Quitar de mis amigos','warn')}${btn('cerrarHoja','Cerrar','line')}`,
   sacar:x=>{const [g,u]=x.split('.');return H.seguro('¿Quitar a '+esc(P(u).name)+'?','Dejará de ver las mesas del grupo. Puede volver si tiene el código.','sacar:'+x,'Sí, quitar')},
   dejarGrupo:g=>H.seguro('¿Salir del grupo?','Dejarás de ver sus mesas. Puedes volver con el código.','dejarGrupo:'+g,'Sí, salir'),
-  borrarGrupo:g=>H.seguro('¿Borrar el grupo?','Se borra para todos. No se puede deshacer.','borrarGrupo:'+g,'Sí, borrar'),
+  borrarGrupo:g=>H.seguro('¿Borrar el grupo?','Se borra para todos, junto con su tabla de campeones. No se puede deshacer.','borrarGrupo:'+g,'Sí, borrar'),
   // En la sala: avisar a un grupo o llamar a alguien en particular
   invitar(){const s=S(),en=H.enSala(),G=Object.values(s.grupos);return `<h2 id="menuT">Invitar a la mesa</h2>
     <div class="hueco">${G.length?`<h3>Avisar a un grupo</h3>${G.map(g=>`<div class="row"><span>${esc(g.name)}<br><span class="soft">${Object.keys(g.members).length} personas</span></span><button id="b-av-${g.id}" data-a="avisar:${g.id}" class="sw${H.grupo()===g.id?' on':''}" role="switch" aria-checked="${H.grupo()===g.id}" aria-label="Avisar a ${esc(g.name)}"><i></i></button></div>`).join('')}`:''}</div>

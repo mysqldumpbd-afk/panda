@@ -1,7 +1,7 @@
 // Uso sin conexión. Código: primero la red (así nadie se queda con una versión vieja); imágenes: primero lo guardado.
 // Si cambias una imagen conservando su nombre, sube el número de CAJA.
-const CAJA='panda-6';
-const BASE=['./','css/estilos.css','js/config.js','js/reglas.js','js/red.js','js/gente.js','js/tablero.js','js/app.js','js/vendor/qrcode.js','js/vendor/firebase-app-compat.js','js/vendor/firebase-app-check-compat.js','js/vendor/firebase-auth-compat.js','js/vendor/firebase-database-compat.js','manifest.webmanifest',
+const CAJA='panda-7';
+const BASE=['./','css/estilos.css','js/config.js','js/reglas.js','js/red.js','js/gente.js','js/tablero.js','js/numeros.js','js/app.js','js/vendor/qrcode.js','js/vendor/firebase-app-compat.js','js/vendor/firebase-app-check-compat.js','js/vendor/firebase-auth-compat.js','js/vendor/firebase-database-compat.js','manifest.webmanifest',
 ...['lilita','baloo-500','baloo-700'].map(f=>`fuentes/${f}.woff2`),
 ...['logo','banner','portada','panda','insignia','bolsa','fondo-claro','fondo-negro','fondo-verde'].map(f=>`img/${f}.webp`),
 ...['y','p','b','bg','r','g','c','k'].flatMap(f=>[`img/pandas/${f}.webp`]),

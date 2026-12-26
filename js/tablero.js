@@ -2,7 +2,7 @@
 // Recibe las ayudas de app.js y devuelve el HTML del tablero.
 window.Tablero=function(H){
 'use strict';
-const R=window.Reglas,{FONDOS,LINEA,accDe,avDe,G,C,esc,num,plus,nm,die,dt,cara,btn,heat,lista,ausente,espera,PANDA,pts,ic}=H,{ORDEN,BOLSA,RONDAS}=R;
+const R=window.Reglas,{FONDOS,LINEA,accDe,avDe,G,C,esc,num,plus,nm,die,dt,cara,btn,heat,lista,ausente,espera,PANDA,pts,ic,enMano}=H,{ORDEN,BOLSA,RONDAS}=R;
 // Un color por jugador, fijo toda la partida (no cambia al subir o bajar de lugar). Validados para daltonismo sobre fondo oscuro.
 // Del 9 en adelante no se inventan colores: crema y gris punteado. Además, cada línea termina con la cara y el nombre.
 // Es el color que eligió para su avatar; si dos eligieron el mismo, el segundo toma uno libre.
@@ -14,9 +14,9 @@ const RAYA=j=>j===GRIS&&G().pl.length>8;
 let trazo='',vista=0,quieta=false;
 const orden=T=>[...G().seat].sort((a,b)=>T[b]-T[a]);
 
-function grafica(marca){
+function grafica(marca,chica){
   const g=G(),n=g.hist.length,N=g.pl.length;if(!n)return '';
-  const W=640,A=N>6?500:300,x0=44,x1=W-128,y0=14,y1=A-28;
+  const W=chica?360:640,A=chica?Math.max(250,N*25+30):N>6?500:300,x0=chica?32:44,x1=W-(chica?106:128),y0=14,y1=A-28;
   const k=g.id+JSON.stringify(g.hist.map(h=>h.tot));if(k!==trazo){trazo=k;quieta=false}else if(marca!==vista)quieta=true;vista=marca;
   const S=g.pl.map((_,j)=>{let a=0;return [0,...g.hist.map(h=>a+=h.tot[j])]}),mx=Math.max(10,...S.flat()),mn=Math.min(0,...S.flat());
   const paso=[5,10,20,25,50,100,200,250,500,1000].find(p=>(mx-mn)/p<=4)||2000,tope=Math.ceil(mx/paso)*paso,piso=Math.floor(mn/paso)*paso;
@@ -33,7 +33,7 @@ function grafica(marca){
   h+=ord.map((j,q)=>`<g style="--c:${COL[j]};--d:${(q*.12).toFixed(2)}s"><polyline pathLength="1" class="${RAYA(j)?'raya':''}" points="${S[j].map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>${S[j].map((v,i)=>i&&(i===n||i===marca)?`<circle cx="${X(i)}" cy="${Y(v)}" r="5" class="punto${i===n?' late-p':''}"/>`:'').join('')}</g>`).join('');
   h+=E.map(({j,y})=>`<path d="M${X(n)+7} ${Y(S[j][n])}L${x1+16} ${y}" class="guia"/><circle cx="${x1+30}" cy="${y}" r="${r+2}" fill="${COL[j]}"/>${['avatares/'+avDe(g.pl[j]),...accDe(g.pl[j]).map(k=>'accesorios/'+k)].map(f=>`<image href="img/${f}.webp" x="${x1+30-r*.9}" y="${y-r*.9}" width="${1.8*r}" height="${1.8*r}"/>`).join('')}<text x="${x1+30+r+6}" y="${y+4.500}" class="nom">${esc(g.pl[j].name)}</text>`).join('');
   h+=Array.from({length:n},(_,i)=>`<rect class="toque" data-a="marca:${i+1}" x="${X(i+1)-(x1-x0)/n/2}" y="0" width="${(x1-x0)/n}" height="${A}"/>`).join('');
-  const det=marca?`<div class="detalle" style="${marca>n/2?'left:7%':'right:22%'}"><b>Ronda ${marca}</b>${[...g.pl.keys()].sort((a,b)=>S[b][marca]-S[a][marca]).map(j=>`<span><i style="background:${COL[j]}"></i>${esc(g.pl[j].name)}<em>${num(S[j][marca])}</em></span>`).join('')}</div>`:'';
+  const det=marca?`<div class="detalle" style="${marca>n/2?'left:7%':chica?'right:30%':'right:22%'}"><b>Ronda ${marca}</b>${[...g.pl.keys()].sort((a,b)=>S[b][marca]-S[a][marca]).map(j=>`<span><i style="background:${COL[j]}"></i>${esc(g.pl[j].name)}<em>${num(S[j][marca])}</em></span>`).join('')}</div>`:'';
   return `<div class="graf"><svg class="${quieta?'':'dibuja'}" viewBox="0 0 ${W} ${A}" role="img" aria-label="Puntos acumulados por ronda. Los mismos datos están en la tabla.">${h}</svg>${det}</div>`;
 }
 function clasificacion(){
@@ -51,6 +51,39 @@ function tabla(modo){
   const H2=col.map(c=>c.v&&(modo!=='color'||c.v.some(Boolean))?heat(c.v):null);
   return `<table class="tb-tabla"><thead><tr><th class="n" scope="col">Jugador</th>${col.map(c=>`<th scope="col" aria-label="${c.l}">${c.t}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${O.map(j=>`<tr><th class="n" scope="row"><i class="dot" style="background:${COL[j]}"></i> ${esc(g.pl[j].name)}</th>${col.map((c,i)=>`<td style="${H2[i]?H2[i][j]:''}">${c.v&&H2[i]?num(c.v[j]):''}</td>`).join('')}<td class="tot">${num(T[j])}</td></tr>`).join('')}</tbody></table>`;
 }
+// ---------- Estadísticas ----------
+function datos(){
+  const g=G(),H=g.hist,n=H.length,nada=()=>g.pl.map(()=>0),ga=nada(),pa=nada(),ro=nada(),ca=nada(),su=nada(),sn=nada(),ac=nada();
+  let lider=-1,cambios=0,desde=1;
+  H.forEach((h,i)=>{const mx=Math.max(...h.tot);h.tot.forEach((v,j)=>{if(v===mx)ga[j]++;ac[j]+=v;if(h.su){su[j]+=h.su[j][0];sn[j]+=h.su[j][1]}});if(h.panda!=null)pa[h.panda]++;h.pink.forEach(j=>ro[j]++);(h.cam||[]).forEach(j=>ca[j]++);
+    const top=Math.max(...ac),w=g.seat.filter(j=>ac[j]===top);if(w.length===1&&w[0]!==lider){if(lider>=0)cambios++;lider=w[0];desde=i+1}});
+  const V=j=>H.map(h=>h.tot[j]);
+  return {n,ga,pa,ro,ca,lider,cambios,desde,prom:ac.map(v=>Math.round(v/n*10)/10),mejor:g.pl.map((_,j)=>Math.max(...V(j))),peor:g.pl.map((_,j)=>Math.min(...V(j))),suerte:su.map((v,j)=>sn[j]?Math.round(v/sn[j]):null),
+    color:g.pl.map((_,j)=>ORDEN.map(c=>H.reduce((a,h)=>a+(h.by[j][c]||0),0)))};
+}
+function destacados(d){
+  const g=G(),top=V=>{const m=Math.max(...V.map(v=>v==null?-1e9:v));return [m,g.seat.filter(j=>V[j]===m)]};
+  const carta=(t,v,W,s)=>`<div class="dato">${W&&W.length?`<span class="caras">${W.slice(0,3).map(j=>cara(g.pl[j])).join('')}</span>`:`<span class="caras">${ic('hist')}</span>`}<div><small>${t}</small><b>${v}</b><span>${W&&W.length?(W.length>3?`${W.length} empatados`:lista(W))+(s?', '+s:''):s}</span></div></div>`;
+  const [mr,mw]=top(d.mejor),rr=[...new Set(mw.map(j=>g.hist.findIndex(h=>h.tot[j]===mr)+1))],[gr,gw]=top(d.ga),[pr,pw]=top(d.pa),[sr,sw]=top(d.suerte),mc=d.color.map(x=>Math.max(...x)),[cr,cw]=top(mc),ci=d.color[cw[0]].indexOf(cr);
+  return `<div class="datos">${carta('Mejor ronda',num(mr),mw,'ronda '+rr.join(' y '))}${carta('Más rondas ganadas',gr,gw,'')}${carta('Rey del panda',pr,pr?pw:null,pr?'':'Todavía nadie')}
+  ${sr>-1e9?carta('Tiros más altos',sr+'%',sw,'lo normal es 50%'):''}${carta('Color más valioso',num(cr),cw.slice(0,1),`con ${C[ORDEN[ci]].n.toLowerCase()}`)}${carta('Cambios de líder',d.cambios,d.lider>=0?[d.lider]:null,d.lider>=0?`desde la ronda ${d.desde}`:'')}</div>`;
+}
+function comparativo(d){
+  const g=G(),O=orden(g.pl.map((_,j)=>R.total(g,j))),col=[['Promedio','Prom.',d.prom,1],['Mejor ronda','Mejor',d.mejor,1],['Peor ronda','Peor',d.peor,1],['Rondas ganadas','Ganadas',d.ga],['Veces con el panda','Panda',d.pa],['Dados rosas recibidos','Rosas',d.ro],['Intercambios','Cambios',d.ca],['Qué tan altos salen sus dados; lo normal es 50%','Tiros',d.suerte,1]];
+  return `<table class="tb-tabla compara"><thead><tr><th class="n" scope="col">Jugador</th>${col.map(c=>`<th scope="col" title="${c[0]}" aria-label="${c[0]}">${c[1]}</th>`).join('')}</tr></thead><tbody>${O.map(j=>`<tr><th class="n" scope="row"><i class="dot" style="background:${COL[j]}"></i> ${esc(g.pl[j].name)}</th>${col.map(([,t,v,h])=>`<td style="${h&&v[j]!=null?heat(v)[j]:''}">${v[j]==null?'–':num(v[j])+(t==='Tiros'?'%':'')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+// De qué color salen los puntos de cada quien, y qué dados tiene en la mano
+function origen(d){
+  const g=G(),mx=Math.max(1,...d.color.map(x=>x.reduce((a,v)=>a+Math.max(0,v),0)));
+  return `<ul class="origen">${orden(g.pl.map((_,j)=>R.total(g,j))).map(j=>`<li>${cara(g.pl[j])}<div><strong>${esc(g.pl[j].name)}</strong><div class="tira" role="img" aria-label="${d.color[j].map((v,i)=>v?C[ORDEN[i]].n+' '+v:'').filter(Boolean).join(', ')}">${d.color[j].map((v,i)=>v>0?`<i style="width:${v/mx*100}%;background:${C[ORDEN[i]].bg}" class="${'ygck'.includes(ORDEN[i])&&ORDEN[i]!=='g'?'clara':''}"><span>${v}</span></i>`:'').join('')}</div></div><div class="mano">${enMano(g.pl[j]).map(x=>die(x,x.s)).join('')}</div></li>`).join('')}</ul>`;
+}
+const HOJAS=[['ronda','Marcador'],['datos','Estadísticas'],['mano','Dados']];
+const pestanas=m=>`<div class="hojas" role="group" aria-label="Hojas del tablero">${HOJAS.map(([k,t])=>{const on=k===(m==='mano'?m:['datos','compara'].includes(m)?'datos':'ronda');return btn('modo:'+(k==='ronda'&&G().pl.length>6?'graf':k),t,'chip'+(on?' act':''),`aria-pressed="${on}"`)}).join('')}</div>`;
+// Lo mismo para la Tabla de cada celular, en una columna
+function hoja(marca){
+  colores();const d=datos(),caja=(t,x,c='')=>`<section class="tb-caja ${c}"><h2>${t}</h2>${x}</section>`;
+  return {grafica:caja('Puntos acumulados',grafica(marca,true)),color:caja('Puntos por color',`<div class="scroll">${tabla('color')}</div>`),datos:caja('Estadísticas',destacados(d)+`<div class="scroll">${comparativo(d)}</div>`),mano:caja('De dónde salen sus puntos y qué dados tienen',origen(d))};
+}
 // Franja de movimientos: lo que está pasando ahora en la mesa
 function movimientos(){
   const g=G(),caras=a=>a.map(j=>`<span class="mv">${cara(g.pl[j],ausente(j)?'off':'turno')}<span>${esc(g.pl[j].name)}</span></span>`).join('');
@@ -64,10 +97,15 @@ function movimientos(){
 }
 // Hasta 6 jugadores caben gráfica y tabla juntas; con más, una a la vez (en la tablet rotan solas)
 function paneles(modo,marca){
+  // Con más de 6 no caben juntos: destacados y comparativo se turnan
+  if(G().pl.length>6&&['datos','compara'].includes(modo)){const d=datos(),s=(k,t)=>btn('modo:'+k,t,'chip'+(modo===k?' act':''),`aria-pressed="${modo===k}"`);
+    return pestanas(modo)+`<section class="tb-caja"><div class="row"><h2>${modo==='datos'?'Destacados':'Comparativo'}</h2><div class="row">${s('datos','Destacados')}${s('compara','Comparativo')}</div></div>${modo==='datos'?destacados(d):comparativo(d)}</section>`}
+  if(['datos','compara'].includes(modo)){const d=datos();return pestanas(modo)+`<section class="tb-caja"><h2>Destacados</h2>${destacados(d)}</section><section class="tb-caja"><h2>Comparativo</h2>${comparativo(d)}</section>`}
+  if(modo==='mano')return pestanas(modo)+`<section class="tb-caja"><h2>De dónde salen sus puntos y qué dados tienen</h2>${origen(datos())}</section>`;
   const uno=G().pl.length>6,m=uno?modo:modo==='graf'?'ronda':modo,ch=(k,t)=>btn('modo:'+k,t,'chip'+(m===k?' act':''),`aria-pressed="${m===k}"`),
     cab=t=>`<div class="row"><h2>${t}</h2><div class="row">${uno?ch('graf','Gráfica'):''}${ch('ronda','Ronda')}${ch('color','Color')}</div></div>`;
   const gr=x=>`<section class="tb-caja">${x}${grafica(marca)}</section>`,tb=`<section class="tb-caja">${cab(m==='color'?'Puntos por color':'Puntos por ronda')}${tabla(m)}</section>`;
-  return uno?(m==='graf'?gr(cab('Puntos acumulados')):tb):gr('<h2>Puntos acumulados</h2>')+tb;
+  return pestanas(m)+(uno?(m==='graf'?gr(cab('Puntos acumulados')):tb):gr('<h2>Puntos acumulados</h2>')+tb);
 }
 const TIT={y:'Tiren sus dados',res:'Resultados',trade:'Intercambios',draft:'Dado nuevo',end:'Final',lobby:'Entren a la mesa'};
 function pagina({bolsa,sala,qr,oval,pasos,modo,marca,vuelve}){
@@ -75,7 +113,7 @@ function pagina({bolsa,sala,qr,oval,pasos,modo,marca,vuelve}){
   const chips=`<div class="row">${document.fullscreenEnabled?btn('completa','Pantalla completa','chip'):''}${btn('girar','Girar','chip')}${btn(vuelve?'back':'hoja:dejar',vuelve?'Volver':'Salir','chip')}</div>`;
   const cab=`<header class="tb-cab"><img src="img/logo.webp" alt="Panda Royale Companion"><div><p>${lob?`${g.pl.length} en la mesa`:g.phase==='end'?`Después de ${RONDAS} rondas`:`Ronda ${g.round} de ${RONDAS}`}${sala&&!lob?` · Sala ${esc(sala)}`:''}</p><h1>${g.tie&&g.phase==='y'?'Desempate':TIT[g.phase]}</h1></div>${lob||g.phase==='end'?'<span></span>':pasos}${chips}</header>`;
   if(lob)return `<div class="tablero lob">${cab}<main><section class="tb-qr">${sala?`${qr}<p>Escanea para entrar</p><p class="codigazo">${esc(sala)}</p>`:'<p>Falta empezar la partida.</p>'}</section><section>${oval}</section></main></div>`;
-  return `<div class="tablero">${cab}<section class="tb-mov${g.pl.length>7?' llena':''}${g.phase==='draft'&&!bolsa?' fuera':''}">${movimientos()}${g.phase==='draft'?'<i class="tiempo"></i>':''}</section><main>${clasificacion()}<div class="tb-der${g.pl.length>6?' uno':''}">${g.hist.length?paneles(modo,marca):`<section class="tb-caja tb-vacio"><img src="img/pandas/y.webp" alt=""><p>La gráfica y la tabla aparecen al cerrar la primera ronda.</p></section>`}</div></main></div>`;
+  return `<div class="tablero">${cab}<section class="tb-mov${g.pl.length>7?' llena':''}${g.phase==='draft'&&!bolsa?' fuera':''}">${movimientos()}${g.phase==='draft'?'<i class="tiempo"></i>':''}</section><main>${clasificacion()}<div class="tb-der${g.pl.length>6?' uno':''}${g.hist.length?' h-'+(modo==='compara'?'datos':modo):''}">${g.hist.length?paneles(modo,marca):`<section class="tb-caja tb-vacio"><img src="img/pandas/y.webp" alt=""><p>La gráfica y la tabla aparecen al cerrar la primera ronda.</p></section>`}</div></main></div>`;
 }
-return {pagina,orden};
+return {pagina,orden,hoja};
 };
