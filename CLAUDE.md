@@ -46,17 +46,28 @@ Sin compilación y con JavaScript puro. Se dejó React de Score7 porque la Mesa 
 - Cada acción lleva `m` (ronda, fase y repetición). Si la partida ya avanzó, se descarta.
 - Los números se quedan en el celular hasta tocar "Terminé". Menos tráfico y nadie pierde lo capturado al recargar.
 - Los avisos entre fases viajan en `game.ev`, así todos ven los mismos aunque su celular haya estado apagado.
-- El paso de dado nuevo no abre ventana: usa una franja con la bolsa (`bolsa()`), que avisa sin pedir confirmación. En Resultados sale una versión chica. Lo pidió Jona porque la gente quiere tirar sin escoger dado.
+- `start`, `round` y `draft` son animaciones a pantalla completa de unos 3 s (`AUTO`): se cierran solas o con un toque, nunca piden confirmar. Después queda la franja con la bolsa (`bolsa()`). En Resultados sale una versión chica. Lo pidió Jona porque la gente quiere tirar sin escoger dado.
 - **No depende del anfitrión para avanzar**: el último en terminar abre la fase siguiente.
 
 `users/{uid}/games/{id}`: historial propio; solo su dueño lo lee.
 
 ## Entrada, cuentas y perfil
 
-- Portada de 3 s (`#splash` en `index.html`): vertical en celular, horizontal en pantallas anchas. Una vez por visita; se salta con un toque y no sale en la tablet.
+- Portada de 3 s (`#splash` en `index.html`): siempre la imagen vertical; en pantallas anchas va centrada sobre la misma imagen difuminada (pedido de Jona, 26 dic). Una vez por visita; se salta con un toque y no sale en la tablet.
 - Acceso como en Score7: Google, correo con contraseña (y recuperación) o invitado. Quien llega por QR entra directo como invitado.
-- Un invitado que crea cuenta conserva su `uid` e historial. `users/{uid}/profile` guarda nombre, avatar y color.
-- Avatares: 26 caras (`a01` a `a26`) y 10 fondos (`FONDOS`). Los pandas de `img/pandas` quedan solo para los dados. El fondo es también el color de la línea en la gráfica; si dos lo repiten, el segundo toma uno libre.
+- Un invitado que crea cuenta conserva su `uid` e historial. `users/{uid}/profile` guarda nombre, avatar, color, accesorios y celebración.
+- Avatares: 26 caras (`a01` a `a26`), 15 accesorios (`img/accesorios`) y 20 fondos (`FONDOS`), en menús desplegables (`drop`). Accesorio y panda comparten lienzo: se enciman sin mover nada, en orden barba, ojos, cabeza, uno por parte (`p.acc`, claves de dos cifras juntas). Los pandas de `img/pandas` quedan solo para los dados. El fondo es también el color de la línea en la gráfica (los colores 10 a 19 usan ahí el parecido de `LINEA`, para no romper la paleta validada); si dos lo repiten, el segundo toma uno libre.
+
+## Celebraciones
+
+- Son las 10 de Score7 (`FIESTAS`), con las frases según la diferencia (`FRASES`; aquí en porcentaje porque los puntajes son más altos). Se eligen en Tu perfil y viajan con el jugador (`p.cel`): todos ven la del ganador.
+- Sin elección, sale una al azar calculada con el id de la partida, para que sea la misma en todos los celulares.
+- Los GIF de 2 a 4.5 MB quedaron en `img/fiesta/*.webp` de 200 a 400 KB. Se descargan durante la última ronda; no están en `BASE` de `sw.js`.
+- Sonidos hechos por código en `SON`, sin archivos.
+
+## Letra
+
+Lilita One para títulos, botones, nombres y etiquetas; Baloo 2 para texto corrido. Rubik se quitó porque se sentía como Arial.
 
 ## Amigos y grupos (`js/gente.js`)
 
@@ -97,7 +108,9 @@ Sin compilación y con JavaScript puro. Se dejó React de Score7 porque la Mesa 
 - Rojo: 1-3 (de 6) y 1-4 (de 8) son negros y restan. Van en negro y sin signo menos.
 - El color rosa se usa solo cuando a ti te toca el dado; lo de los demás va en texto normal. Se dice "con brillo", no "brillitos".
 - Conteo de la bolsa opcional y apagado. Explicación del puntaje al terminar.
-- Tabla coloreada por lugar, no por diferencia.
+- Tabla coloreada por lugar, no por diferencia. Desde el 26 dic el color va en el número, con brillo, sin cuadro de fondo.
+- La gráfica se dibuja sola con brillo al cerrar cada ronda, como en Score7. No se repite al tocarla.
+- La franja "Saquen dados" dura 10 s con barra de tiempo y se quita para todos en cuanto alguien registra su dado (`bolsaViva`). El tiempo corre al cerrarse la animación.
 - Prefiere archivos completos listos para subir, no parches.
 
 ## Decisiones confirmadas por Jona (25 dic 2026)

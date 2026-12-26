@@ -88,23 +88,25 @@ function aEscoger(g,hubo){
   g.draft={y:g.y,order:ordenDado(g,g.y,g.panda)};g.picks[g.round]={};g.phase='draft';g.ready=[];
   aviso(g,'draft',{log:hubo?g.trade.log:null});
 }
-const color=(c,otro)=>Number.isInteger(c)&&c>=0&&c<10?c:otro;
-const jug=(g,nombre,av,uid,bot,col)=>({name:String(nombre||'').trim().slice(0,12)||'Jugador '+(g.pl.length+1),av:av||'a01',col:color(col,g.pl.length%10),uid:uid||null,bot:bot?1:0,dice:[],pink:null});
+const color=(c,otro)=>Number.isInteger(c)&&c>=0&&c<20?c:otro;
+// Accesorios: hasta tres claves de dos cifras juntas ("0312"). Celebración: del 0 al 9, o nada para que sea al azar
+const adorno=x=>typeof x==='string'&&/^(\d\d){0,3}$/.test(x)?x:'', fiesta=x=>Number.isInteger(x)&&x>=0&&x<10?x:null;
+const jug=(g,a,uid,bot)=>({name:String(a.name||'').trim().slice(0,12)||'Jugador '+(g.pl.length+1),av:a.av||'a01',col:color(a.col,g.pl.length%10),acc:adorno(a.acc),cel:fiesta(a.cel),uid:uid||null,bot:bot?1:0,dice:[],pink:null});
 
 // ---------- Acciones ----------
 const ACC={
   entrar(g,a,yo){ // alguien llega con su celular
     if(g.phase!=='lobby'||g.pl.length>=MAXJ||g.pl.some(p=>p.uid===yo))return false;
-    g.pl.push(jug(g,a.name,a.av,yo,0,a.col));g.seat.push(g.pl.length-1)},
+    g.pl.push(jug(g,a,yo,0));g.seat.push(g.pl.length-1)},
   agregar(g,a,yo,host){ // jugador sin celular: lo captura el anfitrión
     if(!host||g.phase!=='lobby'||g.pl.length>=MAXJ)return false;
-    g.pl.push(jug(g,a.name,a.av,null,a.bot,a.col));g.seat.push(g.pl.length-1)},
+    g.pl.push(jug(g,a,null,a.bot));g.seat.push(g.pl.length-1)},
   quitar(g,a,yo,host){
     const p=g.pl[a.j];if(g.phase!=='lobby'||!p||!(host||p.uid===yo)||p.uid===g.host)return false;
     g.pl.splice(a.j,1);g.seat=g.seat.filter(j=>j!==a.j).map(j=>j>a.j?j-1:j)},
   editar(g,a,yo,host){
     const p=g.pl[a.j];if(!p||!(host||p.uid===yo))return false;
-    const n=String(a.name||'').trim().slice(0,12);if(n)p.name=n;if(a.av)p.av=a.av;p.col=color(a.col,p.col)},
+    const n=String(a.name||'').trim().slice(0,12);if(n)p.name=n;if(a.av)p.av=a.av;p.col=color(a.col,p.col);if('acc' in a)p.acc=adorno(a.acc);if('cel' in a)p.cel=fiesta(a.cel)},
   permitir(g,a,yo,host){if(!host)return false;g.ayuda=a.v?1:0}, // que cualquiera de la mesa pueda capturar por otro
   // Tomar un lugar: quien cambió de celular o perdió su sesión. La app solo lo ofrece si ese lugar está desconectado
   tomar(g,a,yo){

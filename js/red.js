@@ -57,12 +57,12 @@ function escuchar(codigo){
 const error=c=>Object.assign(new Error(c),{code:c});
 const limite=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(error('lento')),ms))]);
 
-async function crear(nombre,av,col){
+async function crear(quien){
   soloVer=false;
   await limite(sesion(),12000);await limpiar();
   for(let i=0;i<4;i++){
     const c=Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>LETRAS[n%LETRAS.length]).join('');
-    let g=R.nueva(String(Date.now()),uid(),false);g=R.aplicar(g,{a:'entrar',name:nombre,av,col},uid());
+    let g=R.nueva(String(Date.now()),uid(),false);g=R.aplicar(g,{a:'entrar',...quien},uid());
     try{await limite(db.ref('rooms/'+c).set({owner:uid(),createdAt:HORA(),members:{[uid()]:true},game:{v:1,s:JSON.stringify(g),at:HORA()}}),12000)}
     catch(e){if(/permission/i.test(e.message)&&i<3)continue;throw e} // código ocupado: prueba otro
     try{localStorage.setItem('panda-sala-propia',c)}catch(e){}
