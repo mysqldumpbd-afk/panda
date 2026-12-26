@@ -1,12 +1,12 @@
 // Uso sin conexión. Código: primero la red (así nadie se queda con una versión vieja); imágenes: primero lo guardado.
 // Si cambias una imagen conservando su nombre, sube el número de CAJA.
-const CAJA='panda-4';
+const CAJA='panda-5';
 const BASE=['./','css/estilos.css','js/config.js','js/reglas.js','js/red.js','js/gente.js','js/tablero.js','js/app.js','js/vendor/qrcode.js','js/vendor/firebase-app-compat.js','js/vendor/firebase-app-check-compat.js','js/vendor/firebase-auth-compat.js','js/vendor/firebase-database-compat.js','manifest.webmanifest',
 ...['lilita','baloo-500','baloo-700'].map(f=>`fuentes/${f}.woff2`),
 ...['logo','banner','portada','panda','insignia','bolsa','fondo-claro','fondo-negro','fondo-verde'].map(f=>`img/${f}.webp`),
 ...['y','p','b','bg','r','g','c','k'].flatMap(f=>[`img/pandas/${f}.webp`]),
 ...Array.from({length:26},(_,i)=>`img/avatares/a${String(i+1).padStart(2,'0')}.webp`),
-...Array.from({length:15},(_,i)=>`img/accesorios/${String(i+1).padStart(2,'0')}.webp`),
+...Array.from({length:20},(_,i)=>`img/accesorios/${String(i+1).padStart(2,'0')}.webp`),
 ...['yellow-d6','yellow-d8','purple-d8','purple-d12','blue-d6','blue-d8','blue-d12','blue-d6-glitter','red-d6','red-d8','green-d20','clear-d6','pink-d12'].map(f=>`img/dados/${f}.webp`)];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CAJA).then(c=>c.addAll(BASE)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CAJA).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

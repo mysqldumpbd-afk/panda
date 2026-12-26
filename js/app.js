@@ -20,10 +20,10 @@ const FONDON=['Azul','Naranja','Turquesa','Mostaza','Rosa','Verde','Lila','Coral
 const PALETA=[10,7,1,3,11,12,5,2,13,0,14,15,6,4,16,17,8,18,9,19]; // orden en el menú
 // La gráfica solo usa los 10 primeros; cada color nuevo toma ahí el más parecido que esté libre
 const LINEA=i=>i<10?i:[7,3,5,0,0,6,4,1,8,9][i-10];
-// Accesorios: uno por parte de la cara. Se enciman en el orden barba, ojos, cabeza; el lienzo es el mismo del avatar
-const ACC={'01':'Lentes redondos','02':'Lentes rectangulares','03':'Lentes de sol','04':'Monóculo','05':'Parche','06':'Bigote','07':'Barba completa','08':'Perilla','09':'Moño','10':'Bandana','11':'Gorra','12':'Sombrero de paja','13':'Sombrero vaquero','14':'Sombrero de copa','15':'Gorro de lana'};
-const PARTES=[['En los ojos',['01','02','03','04','05']],['Bigote y barba',['06','07','08']],['En la cabeza',['09','10','11','12','13','14','15']]];
-const accDe=p=>{const t=String(p.acc||'').match(/\d\d/g)||[];return [1,0,2].map(i=>PARTES[i][1].find(k=>t.includes(k))).filter(Boolean)};
+// Accesorios: uno por parte de la cara. Se enciman en el orden barba, ojos, orejas, cabeza; el lienzo es el mismo del avatar
+const ACC={'01':'Lentes redondos','02':'Lentes rectangulares','03':'Lentes de sol','04':'Monóculo','05':'Parche','06':'Bigote','07':'Barba completa','08':'Perilla','09':'Moño','10':'Bandana','11':'Gorra','12':'Sombrero de paja','13':'Sombrero vaquero','14':'Sombrero de copa','15':'Gorro de lana','16':'Flor','17':'Corona floral','18':'Tiara','19':'Lentes de corazón','20':'Pendientes de perla'};
+const PARTES=[['En los ojos',['01','02','03','19','04','05']],['Bigote y barba',['06','07','08']],['En la cabeza',['09','10','11','12','13','14','15','16','17','18']],['En las orejas',['20']]];
+const accDe=p=>{const t=String(p.acc||'').match(/\d\d/g)||[];return [1,0,3,2].map(i=>PARTES[i][1].find(k=>t.includes(k))).filter(Boolean)};
 const ponAcc=(s,k)=>{if(k==='no')return '';const t=accDe({acc:s}),g=PARTES.find(q=>q[1].includes(k))[1];return (t.includes(k)?t.filter(x=>x!==k):[...t.filter(x=>!g.includes(x)),k]).join('')};
 // Celebraciones de Score7. El ganador trae la suya; si no eligió, sale una al azar, la misma en todos los celulares
 const FIESTAS=[
@@ -590,7 +590,7 @@ const A={
   volverSala(){return conRed('Entrando…',()=>entrar(L.room,false))},
   volverLocal(){L.view='game'},
   uno(){if(!pedirNombre())return;conPermiso(()=>local([ficha()]))},
-  practica(){conPermiso(()=>local([{...ficha(),name:L.name||'Tú'},...NOM.slice(0,(L.np||4)-1).map((name,i)=>({name,av:AVS[(AVS.indexOf(L.av)+3+i*5)%26],col:[0,1,2,3,4,5,6,7,8,9].filter(c=>c!==L.col)[i],acc:rnd(3)?Object.keys(ACC)[(rnd(3)+i*4)%15]:'',bot:1}))]))},
+  practica(){conPermiso(()=>local([{...ficha(),name:L.name||'Tú'},...NOM.slice(0,(L.np||4)-1).map((name,i)=>({name,av:AVS[(AVS.indexOf(L.av)+3+i*5)%26],col:[0,1,2,3,4,5,6,7,8,9].filter(c=>c!==L.col)[i],acc:rnd(3)?Object.keys(ACC)[(rnd(3)+i*4)%20]:'',bot:1}))]))},
   otraSi(){const f=trasOtra;L.local=null;trasOtra=null;f&&f()},
   async olvidar(){if(sala)await Red.salir();sala=null;L.room=null;L.view='home';mirar=false;L.tablero=false;msg=''},
   async salir(){const g=G(),fin=g&&g.phase==='end';if(enLinea()){await Red.salir();sala=null;if(fin||mirar)L.room=null}else if(fin)L.local=null;L.view='home';mirar=false;act=null},

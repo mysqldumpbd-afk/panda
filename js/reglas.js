@@ -89,8 +89,8 @@ function aEscoger(g,hubo){
   aviso(g,'draft',{log:hubo?g.trade.log:null});
 }
 const color=(c,otro)=>Number.isInteger(c)&&c>=0&&c<20?c:otro;
-// Accesorios: hasta tres claves de dos cifras juntas ("0312"). Celebración: del 0 al 9, o nada para que sea al azar
-const adorno=x=>typeof x==='string'&&/^(\d\d){0,3}$/.test(x)?x:'', fiesta=x=>Number.isInteger(x)&&x>=0&&x<10?x:null;
+// Accesorios: hasta cuatro claves de dos cifras juntas ("0312"). Celebración: del 0 al 9, o nada para que sea al azar
+const adorno=x=>typeof x==='string'&&/^(\d\d){0,4}$/.test(x)?x:'', fiesta=x=>Number.isInteger(x)&&x>=0&&x<10?x:null;
 const jug=(g,a,uid,bot)=>({name:String(a.name||'').trim().slice(0,12)||'Jugador '+(g.pl.length+1),av:a.av||'a01',col:color(a.col,g.pl.length%10),acc:adorno(a.acc),cel:fiesta(a.cel),uid:uid||null,bot:bot?1:0,dice:[],pink:null});
 
 // ---------- Acciones ----------

@@ -56,7 +56,7 @@ Sin compilación y con JavaScript puro. Se dejó React de Score7 porque la Mesa 
 - Portada de 3 s (`#splash` en `index.html`): siempre la imagen vertical; en pantallas anchas va centrada sobre la misma imagen difuminada (pedido de Jona, 26 dic). Una vez por visita; se salta con un toque y no sale en la tablet.
 - Acceso como en Score7: Google, correo con contraseña (y recuperación) o invitado. Quien llega por QR entra directo como invitado.
 - Un invitado que crea cuenta conserva su `uid` e historial. `users/{uid}/profile` guarda nombre, avatar, color, accesorios y celebración.
-- Avatares: 26 caras (`a01` a `a26`), 15 accesorios (`img/accesorios`) y 20 fondos (`FONDOS`), en menús desplegables (`drop`). Accesorio y panda comparten lienzo: se enciman sin mover nada, en orden barba, ojos, cabeza, uno por parte (`p.acc`, claves de dos cifras juntas). Los pandas de `img/pandas` quedan solo para los dados. El fondo es también el color de la línea en la gráfica (los colores 10 a 19 usan ahí el parecido de `LINEA`, para no romper la paleta validada); si dos lo repiten, el segundo toma uno libre.
+- Avatares: 26 caras (`a01` a `a26`), 20 accesorios (`img/accesorios`) y 20 fondos (`FONDOS`), en menús desplegables (`drop`). Accesorio y panda comparten lienzo: se enciman sin mover nada, en orden barba, ojos, orejas, cabeza, uno por parte (`p.acc`, claves de dos cifras juntas). Los pandas de `img/pandas` quedan solo para los dados. El fondo es también el color de la línea en la gráfica (los colores 10 a 19 usan ahí el parecido de `LINEA`, para no romper la paleta validada); si dos lo repiten, el segundo toma uno libre.
 
 ## Celebraciones
 
