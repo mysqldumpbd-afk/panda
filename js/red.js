@@ -42,6 +42,7 @@ function presencia(){
   p.onDisconnect().remove();p.set(true).catch(()=>{});
 }
 function escuchar(codigo){
+  fuera.forEach(f=>f());fuera=[]; // sin esto, volver a entrar dejaba dos escuchas a la vez
   sala=codigo;const base=db.ref('rooms/'+codigo), g=base.child('game'), p=base.child('presence');
   let ultimo=-1, pres={}, juego=null;
   const avisa=()=>{if(juego)Red.alCambiar({game:juego,presence:pres})};
@@ -49,7 +50,9 @@ function escuchar(codigo){
     const h=g.on('value',s=>{
       const x=s.val();
       if(!x){if(ultimo>=0)Red.alCambiar(null);return}
-      if(x.v===ultimo)return;ultimo=x.v;juego=JSON.parse(x.s);avisa();ok(juego)},mal);
+      if(x.v===ultimo)return;ultimo=x.v;juego=JSON.parse(x.s);avisa();ok(juego)},e=>{
+      // Firebase cortó la escucha (por ejemplo, la sesión caducó): se vuelve a intentar sola
+      if(ultimo<0)return mal(e);console.warn('[Sala]',e.message);if(sala===codigo)setTimeout(()=>{if(sala===codigo)escuchar(codigo).catch(()=>{})},3000)});
     const k=p.on('value',s=>{pres=s.val()||{};avisa()},()=>{});
     fuera=[()=>g.off('value',h),()=>p.off('value',k)];presencia();
   });
@@ -57,14 +60,18 @@ function escuchar(codigo){
 const error=c=>Object.assign(new Error(c),{code:c});
 const limite=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(error('lento')),ms))]);
 
+// Sin señal se avisa al momento, en vez de hacer esperar 12 segundos
+const conSenal=()=>{if(navigator.onLine===false)throw error('sinred')};
 async function crear(quien){
-  soloVer=false;
+  conSenal();soloVer=false;
   await limite(sesion(),12000);await limpiar();
   for(let i=0;i<4;i++){
     const c=Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>LETRAS[n%LETRAS.length]).join('');
     let g=R.nueva(String(Date.now()),uid(),false);g=R.aplicar(g,{a:'entrar',...quien},uid());
-    try{await limite(db.ref('rooms/'+c).set({owner:uid(),createdAt:HORA(),members:{[uid()]:true},game:{v:1,s:JSON.stringify(g),at:HORA()}}),12000)}
-    catch(e){if(/permission/i.test(e.message)&&i<3)continue;throw e} // código ocupado: prueba otro
+    const nace=db.ref('rooms/'+c).set({owner:uid(),createdAt:HORA(),members:{[uid()]:true},game:{v:1,s:JSON.stringify(g),at:HORA()}});
+    try{await limite(nace,12000)}
+    catch(e){if(e.code==='lento')nace.then(()=>db.ref('rooms/'+c).remove()).catch(()=>{}); // llegó tarde: que no quede una sala vacía
+      if(/permission/i.test(e.message)&&i<3)continue;throw e} // código ocupado: prueba otro
     try{localStorage.setItem('panda-sala-propia',c)}catch(e){}
     await escuchar(c);return c;
   }
@@ -77,13 +84,13 @@ async function limpiar(){
 }
 // ver=true: tablero. Lee la sala sin hacerse miembro, así que Firebase no le permite cambiar nada.
 async function unirse(c,ver){
-  soloVer=!!ver;
+  conSenal();soloVer=!!ver;
   await limite(sesion(),12000);
   const s=await limite(db.ref('rooms/'+c+'/game').once('value'),12000);
   if(!s.exists())throw error('noexiste');
   if(JSON.parse(s.val().s).closed)throw error('cerrada');
   if(!ver)await limite(db.ref('rooms/'+c+'/members/'+uid()).set(true),12000);
-  return escuchar(c);
+  return limite(escuchar(c),12000);
 }
 // Devuelve true si el cambio quedó aplicado
 async function mandar(a){

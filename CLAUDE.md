@@ -51,6 +51,29 @@ Sin compilación y con JavaScript puro. Se dejó React de Score7 porque la Mesa 
 
 `users/{uid}/games/{id}`: historial propio; solo su dueño lo lee.
 
+## Cuando falla la señal
+
+- La última acción pendiente se guarda en `L.cola`. Si la app se cierra antes de enviarla, sale al regresar a la sala. `m` impide que se aplique fuera de tiempo.
+- `regresar` queda encendido mientras no se logra volver a la mesa; se reintenta al recuperar la señal y cada 4 s. Salir a propósito lo apaga.
+- El aviso `.senal` sale en todas las pantallas, también en la tablet, sin mover nada.
+- Sin internet, crear o unirse avisa al instante. Si una sala se crea tarde, se borra sola.
+- `pruebas/fallas.py` provoca estos casos.
+
+## Que la mesa no se trabe (26 dic 2026)
+
+Jona observó que mucha gente no ve que hay que tocar "Seguir".
+
+- El aviso de resultados trae **Seguir** (cuenta como visto) y **Ver a todos** (detiene el tiempo). Sin tocar nada, sigue solo a los 20 s.
+- Si solo faltas tú, a los 4 s sale "Todos te esperan" con sonido y vibración (`empuja`).
+- En Resultados no se espera a desconectados: a los 8 s se sigue sin ellos (`visto` con `aus`). En captura sí hacen falta sus dados y los pone el anfitrión.
+- El dado nuevo se registra con un toque (`toma`). Se corrige con "Cambiar mi elección" o, ya en la ronda, con "¿No es ese?".
+- El anfitrión puede corregir la ronda hasta que alguien intercambie o tome dado (`corregible`), para compensar que se avanza más rápido.
+- El relevo del anfitrión sigue siendo manual, para no quitárselo a quien solo bloqueó su celular.
+
+## Captura compacta
+
+Los números deben verse completos sin bajar la pantalla, incluso el dado de 20 en 360x640. Por eso el encabezado se encoge (`.corto`) mientras la persona captura o escoge dado.
+
 ## Entrada, cuentas y perfil
 
 - Portada de 3 s (`#splash` en `index.html`): siempre la imagen vertical; en pantallas anchas va centrada sobre la misma imagen difuminada (pedido de Jona, 26 dic). Una vez por visita; se salta con un toque y no sale en la tablet.
@@ -121,7 +144,7 @@ Lilita One para títulos, botones, nombres y etiquetas; Baloo 2 para texto corri
 ## Detalles de esas decisiones y otras tomadas al construir
 
 - Si alguien se desconecta, el anfitrión captura por esa persona tocando su panda.
-- Solo el anfitrión corrige una ronda cerrada, y solo antes de pasar a intercambios o dado nuevo. Vuelve a capturar únicamente esa persona.
+- Solo el anfitrión corrige una ronda cerrada, y solo antes de que alguien intercambie o tome dado nuevo. Vuelve a capturar únicamente esa persona.
 - En un desempate no se espera a quien ya no tiene amarillos.
 - Los miembros de una sala confían entre sí: las reglas no impiden que un miembro con conocimientos técnicos altere la partida.
 

@@ -74,6 +74,7 @@ function cerrar(g,extra){
 function trasResultados(g){
   const h=g.hist[g.hist.length-1];
   g.y=g.pl.map(p=>puntosColor(p,'y'));
+  g.rosasAntes=g.pl.map(p=>p.pink); // por si el anfitrión corrige la ronda ya en intercambios o dado nuevo
   g.pl.forEach((p,j)=>{p.pink=h.pink.includes(j)?dado(['k',12],g.nid++):null});
   g.ready=[];
   if(!conTransp(g).length)return aEscoger(g,false);
@@ -92,6 +93,9 @@ const color=(c,otro)=>Number.isInteger(c)&&c>=0&&c<20?c:otro;
 // Accesorios: hasta cuatro claves de dos cifras juntas ("0312"). Celebración: del 0 al 9, o nada para que sea al azar
 const adorno=x=>typeof x==='string'&&/^(\d\d){0,4}$/.test(x)?x:'', fiesta=x=>Number.isInteger(x)&&x>=0&&x<10?x:null;
 const jug=(g,a,uid,bot)=>({name:String(a.name||'').trim().slice(0,12)||'Jugador '+(g.pl.length+1),av:a.av||'a01',col:color(a.col,g.pl.length%10),acc:adorno(a.acc),cel:fiesta(a.cel),uid:uid||null,bot:bot?1:0,dice:[],pink:null});
+
+// Se puede corregir la ronda mientras nadie haya intercambiado ni tomado dado nuevo
+const corregible=g=>['res','end'].includes(g.phase)||(g.phase==='trade'&&!g.trade.log.length)||(g.phase==='draft'&&!(g.trade&&g.trade.log.length)&&!Object.keys(g.picks[g.round]||{}).length);
 
 // ---------- Acciones ----------
 const ACC={
@@ -134,7 +138,8 @@ const ACC={
     if(g.phase!=='y'||!g.ready.includes(a.j)||!porCapturar(g,a.j).length)return false;
     g.ready=g.ready.filter(j=>j!==a.j)},
   reabrir(g,a,yo,host){ // el anfitrión corrige la ronda recién cerrada: solo ese jugador vuelve a capturar
-    if(!host||!['res','end'].includes(g.phase)||!g.pl[a.j])return false;
+    if(!host||!corregible(g)||!g.pl[a.j])return false;
+    if(['trade','draft'].includes(g.phase)){g.pl.forEach((p,j)=>{p.pink=g.rosasAntes[j]||null});g.trade=g.draft=null}
     g.hist.pop();g.phase='y';g.redo++;g.tie=0;g.panda=null;g.fix=a.j;g.corr=1;g.ready=g.seat.filter(j=>j!==a.j);aviso(g,'fix',{j:a.j});
     if(!porCapturar(g,a.j).length){g.ready.push(a.j);siTodos(g)}},
   visto(g,a){
@@ -169,9 +174,10 @@ function aplicar(partida,a,yo){
   if(a.m&&a.m!==momento(partida))return null; // llegó tarde
   const g=copia(partida), host=!!g.local||g.host===yo, apoya=host||(g.ayuda&&g.pl.some(p=>p.uid===yo));
   if(MIAS.includes(a.a)){const p=g.pl[a.j];if(!p||!(apoya||p.uid===yo))return null}
-  if(a.a==='visto'&&!apoya&&!(a.js||[]).every(j=>g.pl[j]&&g.pl[j].uid===yo))return null;
+  // aus: cualquiera de la mesa puede dar por vistos los resultados de quien se desconectó (ahí no se captura nada)
+  if(a.a==='visto'&&!apoya&&!(a.aus&&g.pl.some(p=>p.uid===yo))&&!(a.js||[]).every(j=>g.pl[j]&&g.pl[j].uid===yo))return null;
   return ACC[a.a](g,a,yo,host)===false?null:g;
 }
-const R={RONDAS,MAXJ,MINJ,ORDEN,BOLSA,rosas,dado,resta,dados,puntosColor,puntos,total,dist,ordenRosas,ordenCambio,ordenDado,conTransp,libres,mismo,quedan,porCapturar,momento,nueva,aplicar};
+const R={RONDAS,MAXJ,MINJ,ORDEN,BOLSA,rosas,dado,resta,dados,puntosColor,puntos,total,dist,ordenRosas,ordenCambio,ordenDado,conTransp,libres,mismo,quedan,porCapturar,momento,corregible,nueva,aplicar};
 if(typeof module!=='undefined')module.exports=R;else raiz.Reglas=R;
 })(this);

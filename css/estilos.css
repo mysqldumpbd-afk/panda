@@ -206,3 +206,17 @@ dialog.sale .show{transition:opacity .2s,transform .2s;opacity:0;transform:scale
 .bolsa,.tb-mov{position:relative;overflow:hidden}.tiempo{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--oro);box-shadow:0 0 10px var(--oro);transform-origin:0 0;animation:corre 10s linear both}
 body:has(#pop[open]) :is(.tiempo,.dibuja *){animation-play-state:paused}
 .tb-mov.fuera{display:none}.tb-mov.fuera+main{grid-row:2/-1}
+.senal{position:fixed;z-index:30;left:50%;top:max(8px,env(safe-area-inset-top));translate:-50% 0;width:max-content;max-width:calc(100% - 24px);margin:0;padding:8px 16px;background:#7a1f16;color:#fff;border:2px solid #17150f;border-radius:6px;font:17px/1.2 Lilita,sans-serif;text-align:center;pointer-events:none}.senal[hidden]{display:none}
+
+/* Captura y dado nuevo compactos: lo que se toca queda a la vista */
+.orden small{font-size:14px}
+.juego:has(.steps).corto .wrap{gap:9px;padding-block:12px 10px}.corto .seats button{padding:2px 0}.corto .seats .cara{width:min(36px,90%);height:auto;aspect-ratio:1;margin:2px auto 3px}.corto .seats span:not(.cara){display:none}.corto .seats b{font-size:17px}
+.corto+main.wrap,.corto+.avisos+main.wrap{padding-top:12px;gap:12px}
+.quees{min-height:88px;grid-template-columns:minmax(0,1fr) 84px}.quees img{width:84px;height:88px}.quees>div{padding:8px 0 14px;gap:2px}.quees h2{font-size:21px;line-height:1.1}.quees p{line-height:1.2}.pide{gap:8px;padding-bottom:8px}
+.pad.c20 .d{max-width:46px}.pad.c12 .d{max-width:52px}
+@media (max-height:700px){.quees{min-height:70px;grid-template-columns:minmax(0,1fr) 66px}.quees img{width:66px;height:70px}.quees p{font-size:14px;line-height:1.15}.die{min-height:46px}.tray{padding:6px 8px}.pad.c20 .d{max-width:42px}footer .wrap{padding-block:8px}}
+
+/* El botón para seguir se hace notar en cuanto se puede tocar */
+.juego~footer .main:not(:disabled),.pop .main{animation:late-b 1.5s ease-in-out infinite}@keyframes late-b{50%{filter:brightness(1.14) drop-shadow(0 0 11px var(--oro))}}
+.pop:has([data-a=seguir]) .cuenta{margin-top:2px}
+.te-esperan .juego~footer::before{content:'Todos te esperan';display:block;background:#d2322a;color:#fff;font:19px/1 Lilita,sans-serif;text-align:center;padding:9px;animation:asoma .3s both}
